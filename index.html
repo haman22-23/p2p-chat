@@ -15,9 +15,7 @@
     .label { font-size: 13px; color: #94a3b8; margin-bottom: 8px; }
     button { width: 100%; padding: 12px; border: none; border-radius: 10px; background: #0284c7; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 6px; }
     button.green { background: #16a34a; }
-    textarea { width: 100%; height: 60px; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; padding: 8px; font-size: 12px; margin-top: 8px; resize: none; }
-    #qrBox { text-align: center; margin-top: 10px; display: none; }
-    #qrBox img { border-radius: 10px; border: 6px solid #fff; max-width: 220px; }
+    textarea { width: 100%; height: 68px; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; padding: 8px; font-size: 12px; margin-top: 8px; resize: none; }
     #chat { display: none; }
     .msgs { height: 260px; overflow-y: auto; background: #0f172a; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
     .m { max-width: 80%; padding: 8px 12px; border-radius: 12px; font-size: 14px; word-break: break-word; }
@@ -36,40 +34,41 @@
     <div id="setup">
       <div class="card">
         <div class="label">Шаг 1. Создатель комнаты нажимает кнопку:</div>
-        <button onclick="makeRoom()">Создать комнату и получить ссылку</button>
-        <div id="qrBox">
-          <img id="qrImg" alt="QR" />
-          <div class="label" style="margin-top:6px;">Отсканируйте телефоном или скопируйте ссылку ниже</div>
-        </div>
+        <button id="btnCreate">Создать комнату и получить ссылку</button>
         <textarea id="outCode" readonly placeholder="Здесь появится ссылка или код приглашения..."></textarea>
-        <button class="green" onclick="copyOut()">Скопировать ссылку / код</button>
+        <button id="btnCopy" class="green">Скопировать ссылку / код</button>
       </div>
 
       <div class="card">
         <div class="label">Шаг 2. Вставьте ссылку или ответный код от собеседника:</div>
         <textarea id="inCode" placeholder="Вставьте сюда код или ссылку..."></textarea>
-        <button onclick="connectPeer()">Войти / Подтвердить подключение</button>
+        <button id="btnJoin">Войти / Подтвердить подключение</button>
       </div>
     </div>
 
     <div id="chat">
       <div class="msgs" id="msgs"></div>
       <div class="row">
-        <input id="txt" placeholder="Сообщение..." onkeydown="if(event.key==='Enter')send()" />
-        <button onclick="send()">➤</button>
+        <input id="txt" placeholder="Сообщение..." />
+        <button id="btnSend">➤</button>
       </div>
     </div>
   </div>
 
   <script>
-    const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:https://google.com' }] });
+    const pc = new RTCPeerConnection({ iceServers: [] });
     let dc;
+
+    function setStatus(text, ok) {
+      const el = document.getElementById('status');
+      el.textContent = text;
+      if (ok) el.classList.add('ok');
+    }
 
     function bindChannel(ch) {
       dc = ch;
       dc.onopen = () => {
-        document.getElementById('status').textContent = 'Подключено напрямую ✔';
-        document.getElementById('status').classList.add('ok');
+        setStatus('Подключено напрямую ✔', true);
         document.getElementById('setup').style.display = 'none';
         document.getElementById('chat').style.display = 'block';
       };
@@ -82,48 +81,53 @@
       return new Promise(r => {
         if (pc.iceGatheringState === 'complete') return r();
         pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') r(); };
-        setTimeout(r, 1500);
+        setTimeout(r, 1000);
       });
     }
 
-    function showResult(code) {
-      const link = location.origin + location.pathname + '#' + code;
-      document.getElementById('outCode').value = link;
-      document.getElementById('qrImg').src = 'https://qrserver.com' + encodeURIComponent(link);
-      document.getElementById('qrBox').style.display = 'block';
-    }
-
-    async function makeRoom() {
-      document.getElementById('status').textContent = 'Генерация комнаты...';
-      bindChannel(pc.createDataChannel('chat'));
-      await pc.setLocalDescription(await pc.createOffer());
-      await waitIce();
-      const code = btoa(JSON.stringify(pc.localDescription));
-      showResult(code);
-      document.getElementById('status').textContent = 'Комната готова! Отправьте ссылку собеседнику';
-    }
+    document.getElementById('btnCreate').onclick = async () => {
+      try {
+        setStatus('Создаём комнату...');
+        bindChannel(pc.createDataChannel('chat'));
+        await pc.setLocalDescription(await pc.createOffer());
+        await waitIce();
+        const code = btoa(JSON.stringify(pc.localDescription));
+        const link = location.origin + location.pathname + '#' + code;
+        document.getElementById('outCode').value = link;
+        setStatus('Готово! Нажмите «Скопировать» и отправьте другу');
+      } catch (e) {
+        setStatus('Ошибка: ' + e.message);
+      }
+    };
 
     async function connectPeer() {
-      let raw = document.getElementById('inCode').value.trim();
-      if (!raw) return;
-      if (raw.includes('#')) raw = raw.split('#')[1];
-      const desc = JSON.parse(atob(raw));
-      await pc.setRemoteDescription(desc);
-      if (desc.type === 'offer') {
-        await pc.setLocalDescription(await pc.createAnswer());
-        await waitIce();
-        const ans = btoa(JSON.stringify(pc.localDescription));
-        showResult(ans);
-        document.getElementById('status').textContent = 'Ответ готов! Скопируйте его и отправьте создателю комнаты';
+      try {
+        let raw = document.getElementById('inCode').value.trim();
+        if (!raw) return;
+        if (raw.includes('#')) raw = raw.split('#')[1];
+        const desc = JSON.parse(atob(raw));
+        await pc.setRemoteDescription(desc);
+        if (desc.type === 'offer') {
+          await pc.setLocalDescription(await pc.createAnswer());
+          await waitIce();
+          const ans = btoa(JSON.stringify(pc.localDescription));
+          document.getElementById('outCode').value = ans;
+          setStatus('Ответ готов! Скопируйте его и отправьте создателю комнаты');
+        }
+      } catch (e) {
+        setStatus('Ошибка кода: ' + e.message);
       }
     }
 
-    function copyOut() {
+    document.getElementById('btnJoin').onclick = connectPeer;
+
+    document.getElementById('btnCopy').onclick = () => {
       const el = document.getElementById('outCode');
       if (!el.value) return;
-      navigator.clipboard.writeText(el.value);
-      alert('Скопировано!');
-    }
+      el.select();
+      navigator.clipboard ? navigator.clipboard.writeText(el.value) : document.execCommand('copy');
+      setStatus('Скопировано в буфер обмена!');
+    };
 
     function send() {
       const inp = document.getElementById('txt');
@@ -132,6 +136,9 @@
       addMsg(inp.value, 'me');
       inp.value = '';
     }
+
+    document.getElementById('btnSend').onclick = send;
+    document.getElementById('txt').onkeydown = e => { if (e.key === 'Enter') send(); };
 
     function addMsg(t, who) {
       const d = document.createElement('div');
@@ -142,12 +149,10 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    window.onload = () => {
-      if (location.hash.length > 10) {
-        document.getElementById('inCode').value = location.hash.slice(1);
-        connectPeer();
-      }
-    };
+    if (location.hash.length > 10) {
+      document.getElementById('inCode').value = location.hash.slice(1);
+      connectPeer();
+    }
   </script>
 </body>
 </html>
