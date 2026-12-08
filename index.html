@@ -3,187 +3,356 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>P2P Мессенджер</title>
+  <title>P2P Мессенджер + QR</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { margin: 0; background: #0b1120; color: #f8fafc; padding: 16px; display: flex; justify-content: center; }
-    .box { width: 100%; max-width: 460px; background: #1e293b; border-radius: 16px; padding: 18px; }
-    h2 { margin: 0 0 10px; font-size: 20px; text-align: center; color: #38bdf8; }
-    .status { text-align: center; font-size: 13px; padding: 8px; border-radius: 8px; background: #334155; margin-bottom: 14px; }
+    body { margin: 0; background: #0b1120; color: #f8fafc; padding: 12px; display: flex; justify-content: center; }
+    .box { width: 100%; max-width: 500px; background: #1e293b; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; height: 95vh; max-height: 780px; }
+    h2 { margin: 0 0 8px; font-size: 19px; text-align: center; color: #38bdf8; }
+    .status { text-align: center; font-size: 13px; padding: 7px; border-radius: 8px; background: #334155; margin-bottom: 10px; }
     .status.ok { background: #14532d; color: #86efac; }
-    .card { background: #0f172a; padding: 12px; border-radius: 12px; margin-bottom: 12px; }
-    .label { font-size: 13px; color: #94a3b8; margin-bottom: 8px; }
-    button { width: 100%; padding: 12px; border: none; border-radius: 10px; background: #0284c7; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 6px; }
+    .card { background: #0f172a; padding: 12px; border-radius: 12px; margin-bottom: 10px; }
+    .label { font-size: 12px; color: #94a3b8; margin-bottom: 6px; }
+    input[type="text"], textarea { width: 100%; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 8px; padding: 10px; font-size: 14px; }
+    textarea { height: 50px; font-size: 11px; resize: none; margin-top: 6px; }
+    button { width: 100%; padding: 11px; border: none; border-radius: 10px; background: #0284c7; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 6px; }
     button.green { background: #16a34a; }
-    textarea { width: 100%; height: 68px; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; padding: 8px; font-size: 12px; margin-top: 8px; resize: none; }
-    #chat { display: none; }
-    .msgs { height: 280px; overflow-y: auto; background: #0f172a; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
-    .m { max-width: 80%; padding: 8px 12px; border-radius: 12px; font-size: 14px; word-break: break-word; }
+    button.gray { background: #475569; }
+    .btn-row { display: flex; gap: 8px; }
+    #qrBox { display: none; flex-direction: column; align-items: center; margin: 10px 0; background: #fff; padding: 10px; border-radius: 12px; }
+    #qrBox canvas { max-width: 100%; height: auto; display: block; }
+    #qrHint { color: #0f172a; font-size: 12px; font-weight: 600; margin-top: 6px; text-align: center; }
+    #setup { overflow-y: auto; }
+    #chat { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+    .msgs { flex: 1; overflow-y: auto; background: #0f172a; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+    .m { max-width: 82%; padding: 8px 12px; border-radius: 12px; font-size: 14px; word-break: break-word; }
     .m.me { align-self: flex-end; background: #0284c7; }
     .m.peer { align-self: flex-start; background: #334155; }
-    .row { display: flex; gap: 8px; }
-    .row input { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; }
-    .row button { width: auto; margin: 0; padding: 0 18px; }
+    .m .sender { font-size: 11px; font-weight: 700; opacity: 0.85; margin-bottom: 4px; color: #bae6fd; }
+    .m.peer .sender { color: #fde047; }
+    .m img, .m video { max-width: 100%; border-radius: 8px; margin-top: 4px; display: block; }
+    .m audio { max-width: 220px; height: 36px; margin-top: 4px; }
+    .controls { display: flex; gap: 6px; align-items: center; }
+    .controls input { flex: 1; }
+    .icon-btn { width: 42px; height: 42px; padding: 0; margin: 0; font-size: 18px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .rec { background: #dc2626 !important; }
   </style>
 </head>
 <body>
   <div class="box">
-    <h2>P2P Мессенджер</h2>
+    <h2>⚡ P2P Мессенджер</h2>
     <div id="status" class="status">Не подключено</div>
 
     <div id="setup">
       <div class="card">
-        <div class="label">Шаг 1. Создатель комнаты нажимает кнопку:</div>
-        <button id="btnCreate">Создать комнату и получить ссылку</button>
-        <textarea id="outCode" readonly placeholder="Здесь появится ссылка или ответный код..."></textarea>
-        <button id="btnCopy" class="green">Скопировать ссылку / код</button>
+        <div class="label">Ваше имя в чате:</div>
+        <input type="text" id="userName" placeholder="Например: Алексей" />
       </div>
 
       <div class="card">
-        <div class="label">Шаг 2. Вставьте ссылку или ответный код от собеседника:</div>
-        <textarea id="inCode" placeholder="Вставьте сюда код или ссылку..."></textarea>
-        <button id="btnJoin">Войти / Подтвердить подключение</button>
+        <div class="label">Шаг 1. Создать комнату (появится QR и ссылка):</div>
+        <button id="btnCreate">Создать комнату и QR-код</button>
+        <div id="qrBox">
+          <canvas id="qrCanvas"></canvas>
+          <div id="qrHint">Наведите камеру второго телефона на QR-код</div>
+        </div>
+        <textarea id="outCode" readonly placeholder="Здесь появится ссылка или ответный код..."></textarea>
+        <div class="btn-row">
+          <button id="btnCopy" class="green">Копировать</button>
+          <button id="btnShare" class="gray">Поделиться ↗</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label">Шаг 2. Вставьте ссылку или ответный код собеседника:</div>
+        <textarea id="inCode" placeholder="Вставьте код сюда..."></textarea>
+        <button id="btnJoin">Войти / Подтвердить</button>
       </div>
     </div>
 
     <div id="chat">
       <div class="msgs" id="msgs"></div>
-      <div class="row">
-        <input id="txt" placeholder="Сообщение..." />
-        <button id="btnSend">➤</button>
+      <div class="controls">
+        <input type="file" id="fileInput" accept="image/*,video/*,audio/*,*/*" style="display:none" />
+        <button id="btnFile" class="icon-btn gray">📎</button>
+        <button id="btnVoice" class="icon-btn gray">🎤</button>
+        <input type="text" id="txt" placeholder="Сообщение..." />
+        <button id="btnSend" class="icon-btn">➤</button>
       </div>
     </div>
   </div>
-
   <script>
-    let pc;
-    let dc;
-
-    function initPeer() {
-      if (pc) pc.close();
-      pc = new RTCPeerConnection({
-        iceServers: [
-          { urls: 'stun:stun.sipnet.ru:3478' },
-          { urls: 'stun:stun.ekiga.net:3478' }
-        ]
-      });
-      pc.ondatachannel = e => bindChannel(e.channel);
-      pc.oniceconnectionstatechange = () => {
-        const s = pc.iceConnectionState;
-        if (s === 'connected' || s === 'completed') {
-          setStatus('Подключено напрямую ✔', true);
-        } else if (s === 'failed') {
-          setStatus('Ошибка сети: проверьте, что обе вкладки открыты');
+    const MiniQR = (() => {
+      const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+      let x = 1;
+      for (let i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x = (x << 1) ^ (x & 128 ? 285 : 0); }
+      for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+      const mul = (a, b) => (a && b) ? EXP[LOG[a] + LOG[b]] : 0;
+      const rsGen = n => {
+        let p = Array.of(1);
+        for (let i = 0; i < n; i++) {
+          const np = new Array(p.length + 1).fill(0);
+          for (let j = 0; j < p.length; j++) { np[j] ^= p[j]; np[j + 1] ^= mul(p[j], EXP[i]); }
+          p = np;
         }
+        return p;
       };
-    }
+      const rsEnc = (data, ec) => {
+        const g = rsGen(ec), r = new Array(ec).fill(0);
+        for (let i = 0; i < data.length; i++) {
+          const f = data[i] ^ r.shift(); r.push(0);
+          for (let j = 0; j < ec; j++) r[j] ^= mul(g[j + 1], f);
+        }
+        return r;
+      };
+      const VERS = Array.of(
+        Array.of(10, 274, 1, Array.of(274), 18),
+        Array.of(14, 461, 2, Array.of(230, 231), 24),
+        Array.of(18, 721, 2, Array.of(360, 361), 28),
+        Array.of(22, 1006, 4, Array.of(251, 251, 252, 252), 28),
+        Array.of(26, 1370, 6, Array.of(228, 228, 228, 228, 229, 229), 28)
+      );
+      function draw(canvas, text) {
+        const bytes = new TextEncoder().encode(text);
+        const cfg = VERS.find(v => v[1] - 3 >= bytes.length);
+        if (!cfg) return false;
+        const ver = cfg[0], tot = cfg[1], nb = cfg[2], bs = cfg[3], ecb = cfg[4];
+        const sz = ver * 4 + 17, bits = new Array();
+        const push = (v, l) => { for (let i = l - 1; i >= 0; i--) bits.push((v >> i) & 1); };
+        push(4, 4); push(bytes.length, 16);
+        bytes.forEach(b => push(b, 8));
+        push(0, 4);
+        while (bits.length % 8) bits.push(0);
+        const cw = new Array();
+        for (let i = 0; i < bits.length; i += 8) cw.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+        let pad = 0;
+        while (cw.length < tot) { cw.push(pad % 2 === 0 ? 236 : 17); pad++; }
+
+        const blks = new Array(), ecs = new Array();
+        let off = 0;
+        for (let b = 0; b < nb; b++) {
+          const sl = cw.slice(off, off + bs[b]); off += bs[b];
+          blks.push(sl); ecs.push(rsEnc(sl, ecb));
+        }
+        const fcw = new Array(), maxB = Math.max(...bs);
+        for (let i = 0; i < maxB; i++) for (let b = 0; b < nb; b++) if (i < blks[b].length) fcw.push(blks[b][i]);
+        for (let i = 0; i < ecb; i++) for (let b = 0; b < nb; b++) fcw.push(ecs[b][i]);
+
+        const mat = Array.from({ length: sz }, () => new Int8Array(sz));
+        const res = Array.from({ length: sz }, () => new Uint8Array(sz));
+        const set = (r, c, v) => { if (r >= 0 && r < sz && c >= 0 && c < sz) { mat[r][c] = v; res[r][c] = 1; } };
+        const fnd = (r, c) => {
+          for (let dr = -1; dr <= 7; dr++) for (let dc = -1; dc <= 7; dc++) {
+            const on = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6 && (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+            set(r + dr, c + dc, on ? 1 : 0);
+          }
+        };
+        fnd(0, 0); fnd(0, sz - 7); fnd(sz - 7, 0);
+        for (let i = 8; i < sz - 8; i++) { set(6, i, i % 2 === 0 ? 1 : 0); set(i, 6, i % 2 === 0 ? 1 : 0); }
+        const ap = Array.of(6, sz - 7), st = Math.floor((sz - 13) / (Math.floor(ver / 7) + 1));
+        for (let p = sz - 7; p > 6; p -= st) ap.splice(1, 0, p);
+        for (const r of ap) for (const c of ap) {
+          if (res[r][c]) continue;
+          for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++)
+            set(r + dr, c + dc, (Math.abs(dr) === 2 || Math.abs(dc) === 2 || (!dr && !dc)) ? 1 : 0);
+        }
+        for (let i = 0; i < 9; i++) { set(8, i, 0); set(i, 8, 0); }
+        for (let i = 0; i < 8; i++) { set(8, sz - 1 - i, 0); set(sz - 1 - i, 8, 0); }
+        set(sz - 8, 8, 1);
+
+        const ab = new Array();
+        fcw.forEach(b => { for (let i = 7; i >= 0; i--) ab.push((b >> i) & 1); });
+        let bi = 0, up = true;
+        for (let col = sz - 1; col > 0; col -= 2) {
+          if (col === 6) col--;
+          for (let i = 0; i < sz; i++) {
+            const r = up ? sz - 1 - i : i;
+            for (let dc = 0; dc < 2; dc++) {
+              const c = col - dc;
+              if (!res[r][c]) mat[r][c] = (bi < ab.length ? ab[bi++] : 0) ^ ((r + c) % 2 === 0 ? 1 : 0);
+            }
+          }
+          up = !up;
+        }
+        const fmt = Array.of(1,1,1,0,1,1,1,1,1,0,0,0,1,0,0);
+        const fc1 = Array.of(Array.of(8,0),Array.of(8,1),Array.of(8,2),Array.of(8,3),Array.of(8,4),Array.of(8,5),Array.of(8,7),Array.of(8,8),Array.of(7,8),Array.of(5,8),Array.of(4,8),Array.of(3,8),Array.of(2,8),Array.of(1,8),Array.of(0,8));
+        const fc2 = Array.of(Array.of(sz-1,8),Array.of(sz-2,8),Array.of(sz-3,8),Array.of(sz-4,8),Array.of(sz-5,8),Array.of(sz-6,8),Array.of(sz-7,8),Array.of(8,sz-8),Array.of(8,sz-7),Array.of(8,sz-6),Array.of(8,sz-5),Array.of(8,sz-4),Array.of(8,sz-3),Array.of(8,sz-2),Array.of(8,sz-1));
+        for (let i = 0; i < 15; i++) { mat[fc1[i][0]][fc1[i][1]] = fmt[i]; mat[fc2[i][0]][fc2[i][1]] = fmt[i]; }
+
+        const sc = Math.max(3, Math.floor(240 / sz));
+        canvas.width = canvas.height = (sz + 4) * sc;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#000';
+        for (let r = 0; r < sz; r++) for (let c = 0; c < sz; c++) if (mat[r][c]) ctx.fillRect((c + 2) * sc, (r + 2) * sc, sc, sc);
+        return true;
+      }
+      return { draw };
+    })();
+    let pc, dc, mediaRecorder, audioChunks = new Array(), isRecording = false, incomingBuffers = {};
+    const CHUNK_SIZE = 16384;
+    const nameInput = document.getElementById('userName');
+    nameInput.value = localStorage.getItem('p2p_name') || 'Участник ' + Math.floor(Math.random() * 90 + 10);
+    nameInput.onchange = () => localStorage.setItem('p2p_name', nameInput.value.trim());
+    const getName = () => { const n = nameInput.value.trim() || 'Аноним'; localStorage.setItem('p2p_name', n); return n; };
 
     function setStatus(text, ok) {
       const el = document.getElementById('status');
-      el.textContent = text;
-      el.classList.toggle('ok', !!ok);
+      el.textContent = text; el.classList.toggle('ok', !!ok);
+    }
+
+    function showQR(text, hint) {
+      if (MiniQR.draw(document.getElementById('qrCanvas'), text)) {
+        document.getElementById('qrHint').textContent = hint;
+        document.getElementById('qrBox').style.display = 'flex';
+      }
+    }
+
+    function initPeer() {
+      if (pc) pc.close();
+      pc = new RTCPeerConnection({ iceServers: Array.of({ urls: 'stun:stun.sipnet.ru:3478' }, { urls: 'stun:stun.ekiga.net:3478' }) });
+      pc.ondatachannel = e => bindChannel(e.channel);
     }
 
     function bindChannel(ch) {
       dc = ch;
-      dc.onopen = () => {
-        setStatus('Подключено напрямую ✔', true);
-        document.getElementById('setup').style.display = 'none';
-        document.getElementById('chat').style.display = 'block';
-      };
-      dc.onmessage = e => addMsg(e.data, 'peer');
+      dc.onopen = () => { setStatus('Подключено напрямую ✔', true); document.getElementById('setup').style.display = 'none'; document.getElementById('chat').style.display = 'flex'; };
+      dc.onmessage = e => handleIncoming(e.data);
     }
 
     function waitIce() {
       return new Promise(r => {
-        let done = false;
-        const finish = () => { if (!done) { done = true; r(); } };
-        if (pc.iceGatheringState === 'complete') return finish();
-        pc.onicegatheringstatechange = () => {
-          if (pc.iceGatheringState === 'complete') finish();
-        };
-        setTimeout(finish, 1200);
+        let d = false; const f = () => { if (!d) { d = true; r(); } };
+        if (pc.iceGatheringState === 'complete') return f();
+        pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') f(); };
+        setTimeout(f, 1200);
       });
+    }
+
+    async function copyText(t) {
+      if (!t) return;
+      try { await navigator.clipboard.writeText(t); }
+      catch { const el = document.getElementById('outCode'); el.select(); document.execCommand('copy'); }
     }
 
     document.getElementById('btnCreate').onclick = async () => {
       try {
-        initPeer();
-        setStatus('Генерируем ссылку...');
+        getName(); initPeer(); setStatus('Создаём комнату и QR...');
         bindChannel(pc.createDataChannel('chat'));
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
+        await pc.setLocalDescription(await pc.createOffer());
         await waitIce();
-        const code = btoa(JSON.stringify(pc.localDescription));
-        const link = location.origin + location.pathname + '#' + code;
+        const link = location.origin + location.pathname + '#' + btoa(JSON.stringify(pc.localDescription));
         document.getElementById('outCode').value = link;
-        setStatus('Готово! Скопируйте ссылку из поля выше');
-      } catch (e) {
-        setStatus('Ошибка: ' + e.message);
-      }
+        showQR(link, 'Отсканируйте камерой телефона для входа');
+        await copyText(link);
+        setStatus('QR-код готов и ссылка скопирована!');
+      } catch (e) { setStatus('Ошибка: ' + e.message); }
     };
 
     async function connectPeer() {
       try {
+        getName();
         let raw = document.getElementById('inCode').value.trim();
-        if (!raw) return setStatus('Сначала вставьте код в нижнее поле!');
+        if (!raw) return setStatus('Вставьте код в нижнее поле');
         if (raw.includes('#')) raw = raw.split('#')[1];
         const desc = JSON.parse(atob(raw));
-
         if (desc.type === 'offer') {
-          initPeer();
-          setStatus('Обрабатываем приглашение...');
+          initPeer(); setStatus('Создаём ответный код...');
           await pc.setRemoteDescription(desc);
-          const ans = await pc.createAnswer();
-          await pc.setLocalDescription(ans);
+          await pc.setLocalDescription(await pc.createAnswer());
           await waitIce();
-          const ansCode = btoa(JSON.stringify(pc.localDescription));
-          document.getElementById('outCode').value = ansCode;
-          setStatus('Ответ готов! Скопируйте его из верхнего поля');
+          const ans = btoa(JSON.stringify(pc.localDescription));
+          document.getElementById('outCode').value = ans;
+          showQR(ans, 'Ответный код готов! Отправьте создателю');
+          await copyText(ans);
+          setStatus('Ответный код скопирован!');
         } else if (desc.type === 'answer') {
-          if (!pc) return setStatus('Сначала создайте комнату в Шаге 1!');
-          setStatus('Соединяем...');
+          if (!pc) return setStatus('Сначала нажмите «Создать комнату»');
           await pc.setRemoteDescription(desc);
+          setStatus('Соединяем...');
         }
-      } catch (e) {
-        setStatus('Неверный код: ' + e.message);
-      }
+      } catch (e) { setStatus('Ошибка кода: ' + e.message); }
     }
 
     document.getElementById('btnJoin').onclick = connectPeer;
-
-    document.getElementById('btnCopy').onclick = () => {
-      const el = document.getElementById('outCode');
-      if (!el.value) return setStatus('Поле пустое — нечего копировать');
-      el.select();
-      navigator.clipboard ? navigator.clipboard.writeText(el.value) : document.execCommand('copy');
-      setStatus('Скопировано!');
+    document.getElementById('btnCopy').onclick = async () => { await copyText(document.getElementById('outCode').value); setStatus('Скопировано!'); };
+    document.getElementById('btnShare').onclick = async () => {
+      const v = document.getElementById('outCode').value;
+      if (v && navigator.share) navigator.share({ title: 'P2P Чат', text: v });
+      else if (v) { await copyText(v); setStatus('Скопировано!'); }
     };
 
-    function send() {
-      const inp = document.getElementById('txt');
-      if (!inp.value.trim() || !dc || dc.readyState !== 'open') return;
-      dc.send(inp.value);
-      addMsg(inp.value, 'me');
-      inp.value = '';
+    function sendPayload(obj) {
+      if (!dc || dc.readyState !== 'open') return;
+      const str = JSON.stringify(obj), id = Date.now() + '_' + Math.random().toString(36).slice(2, 6), tot = Math.ceil(str.length / CHUNK_SIZE);
+      for (let i = 0; i < tot; i++) dc.send(JSON.stringify({ id, i, total: tot, part: str.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE) }));
     }
 
-    document.getElementById('btnSend').onclick = send;
-    document.getElementById('txt').onkeydown = e => { if (e.key === 'Enter') send(); };
-
-    function addMsg(t, who) {
-      const d = document.createElement('div');
-      d.className = 'm ' + who;
-      d.textContent = t;
-      const box = document.getElementById('msgs');
-      box.appendChild(d);
-      box.scrollTop = box.scrollHeight;
+    function handleIncoming(raw) {
+      const p = JSON.parse(raw);
+      if (!incomingBuffers[p.id]) incomingBuffers[p.id] = new Array(p.total);
+      incomingBuffers[p.id][p.i] = p.part;
+      if (!incomingBuffers[p.id].includes(undefined)) {
+        const full = incomingBuffers[p.id].join(''); delete incomingBuffers[p.id];
+        renderMsg(JSON.parse(full), 'peer');
+      }
     }
 
-    if (location.hash.length > 10) {
-      document.getElementById('inCode').value = location.hash.slice(1);
-      connectPeer();
+    function renderMsg(data, who) {
+      const box = document.getElementById('msgs'), div = document.createElement('div');
+      div.className = 'm ' + who;
+      const s = document.createElement('div'); s.className = 'sender'; s.textContent = data.sender; div.appendChild(s);
+      if (data.kind === 'text') { const t = document.createElement('div'); t.textContent = data.content; div.appendChild(t); }
+      else if (data.kind === 'image') { const img = document.createElement('img'); img.src = data.content; div.appendChild(img); }
+      else if (data.kind === 'video') { const vid = document.createElement('video'); vid.src = data.content; vid.controls = true; vid.playsInline = true; div.appendChild(vid); }
+      else if (data.kind === 'audio') { const aud = document.createElement('audio'); aud.src = data.content; aud.controls = true; div.appendChild(aud); }
+      else { const a = document.createElement('a'); a.href = data.content; a.download = data.fileName || 'file'; a.textContent = '📄 ' + (data.fileName || 'файл'); a.style.color = '#fff'; div.appendChild(a); }
+      box.appendChild(div); box.scrollTop = box.scrollHeight;
     }
+
+    function sendText() {
+      const inp = document.getElementById('txt'), text = inp.value.trim();
+      if (!text) return;
+      const msg = { sender: getName(), kind: 'text', content: text };
+      sendPayload(msg); renderMsg(msg, 'me'); inp.value = '';
+    }
+
+    document.getElementById('btnSend').onclick = sendText;
+    document.getElementById('txt').onkeydown = e => { if (e.key === 'Enter') sendText(); };
+    document.getElementById('btnFile').onclick = () => document.getElementById('fileInput').click();
+    document.getElementById('fileInput').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      if (f.size > 15 * 1024 * 1024) return alert('Файл должен быть до 15 МБ');
+      const r = new FileReader();
+      r.onload = () => {
+        const kind = f.type.startsWith('image/') ? 'image' : f.type.startsWith('video/') ? 'video' : f.type.startsWith('audio/') ? 'audio' : 'file';
+        const msg = { sender: getName(), kind, content: r.result, fileName: f.name };
+        sendPayload(msg); renderMsg(msg, 'me');
+      };
+      r.readAsDataURL(f); e.target.value = '';
+    };
+
+    const btnVoice = document.getElementById('btnVoice');
+    btnVoice.onclick = async () => {
+      if (!isRecording) {
+        try {
+          const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(st); audioChunks = new Array();
+          mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+          mediaRecorder.onstop = () => {
+            st.getTracks().forEach(t => t.stop());
+            const r = new FileReader();
+            r.onload = () => { const msg = { sender: getName(), kind: 'audio', content: r.result }; sendPayload(msg); renderMsg(msg, 'me'); };
+            r.readAsDataURL(new Blob(audioChunks, { type: 'audio/webm' }));
+          };
+          mediaRecorder.start(); isRecording = true; btnVoice.classList.add('rec'); btnVoice.textContent = '⏹';
+        } catch (err) { alert('Микрофон недоступен: ' + err.message); }
+      } else {
+        mediaRecorder.stop(); isRecording = false; btnVoice.classList.remove('rec'); btnVoice.textContent = '🎤';
+      }
+    };
+
+    if (location.hash.length > 10) { document.getElementById('inCode').value = location.hash.slice(1); connectPeer(); }
   </script>
 </body>
 </html>
