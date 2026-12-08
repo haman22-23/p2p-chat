@@ -56,68 +56,68 @@
   </div>
 
   <script>
-    const pc = new RTCPeerConnection({
-      iceServers: [
-        { urls: 'stun:https://google.com' },
-        { urls: 'stun:openrelay.metered.ca:80' },
-        {
-          urls: 'turn:openrelay.metered.ca:80',
-          username: 'openrelayproject',
-          credential: 'openrelayproject'
-        },
-        {
-          urls: 'turn:openrelay.metered.ca:443',
-          username: 'openrelayproject',
-          credential: 'openrelayproject'
-        },
-        {
-          urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-          username: 'openrelayproject',
-          credential: 'openrelayproject'
-        }
-      ]
-    });
+    let pc;
     let dc;
+
+    function initPeer() {
+      if (pc) pc.close();
+      pc = new RTCPeerConnection({
+        iceServers: [
+          { urls: 'stun:stun.sipnet.ru:3478' },
+          { urls: 'stun:stun.ekiga.net:3478' }
+        ]
+      });
+      pc.ondatachannel = e => bindChannel(e.channel);
+      pc.oniceconnectionstatechange = () => {
+        const s = pc.iceConnectionState;
+        if (s === 'connected' || s === 'completed') {
+          setStatus('Подключено напрямую ✔', true);
+        } else if (s === 'failed') {
+          setStatus('Ошибка сети: проверьте, что обе вкладки открыты');
+        }
+      };
+    }
 
     function setStatus(text, ok) {
       const el = document.getElementById('status');
       el.textContent = text;
-      if (ok) el.classList.add('ok');
+      el.classList.toggle('ok', !!ok);
     }
 
     function bindChannel(ch) {
       dc = ch;
       dc.onopen = () => {
-        setStatus('Подключено ✔', true);
+        setStatus('Подключено напрямую ✔', true);
         document.getElementById('setup').style.display = 'none';
         document.getElementById('chat').style.display = 'block';
       };
       dc.onmessage = e => addMsg(e.data, 'peer');
     }
 
-    pc.ondatachannel = e => bindChannel(e.channel);
-    pc.oniceconnectionstatechange = () => {
-      setStatus('Состояние сети: ' + pc.iceConnectionState, pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed');
-    };
-
     function waitIce() {
       return new Promise(r => {
-        if (pc.iceGatheringState === 'complete') return r();
-        pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') r(); };
-        setTimeout(r, 3500);
+        let done = false;
+        const finish = () => { if (!done) { done = true; r(); } };
+        if (pc.iceGatheringState === 'complete') return finish();
+        pc.onicegatheringstatechange = () => {
+          if (pc.iceGatheringState === 'complete') finish();
+        };
+        setTimeout(finish, 1200);
       });
     }
 
     document.getElementById('btnCreate').onclick = async () => {
       try {
-        setStatus('Собираем адреса сети (3 сек)...');
+        initPeer();
+        setStatus('Генерируем ссылку...');
         bindChannel(pc.createDataChannel('chat'));
-        await pc.setLocalDescription(await pc.createOffer());
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
         await waitIce();
         const code = btoa(JSON.stringify(pc.localDescription));
         const link = location.origin + location.pathname + '#' + code;
         document.getElementById('outCode').value = link;
-        setStatus('Готово! Скопируйте ссылку и отправьте собеседнику');
+        setStatus('Готово! Скопируйте ссылку из поля выше');
       } catch (e) {
         setStatus('Ошибка: ' + e.message);
       }
@@ -126,22 +126,27 @@
     async function connectPeer() {
       try {
         let raw = document.getElementById('inCode').value.trim();
-        if (!raw) return;
+        if (!raw) return setStatus('Сначала вставьте код в нижнее поле!');
         if (raw.includes('#')) raw = raw.split('#')[1];
         const desc = JSON.parse(atob(raw));
-        await pc.setRemoteDescription(desc);
+
         if (desc.type === 'offer') {
-          setStatus('Создаём ответный код (3 сек)...');
-          await pc.setLocalDescription(await pc.createAnswer());
+          initPeer();
+          setStatus('Обрабатываем приглашение...');
+          await pc.setRemoteDescription(desc);
+          const ans = await pc.createAnswer();
+          await pc.setLocalDescription(ans);
           await waitIce();
-          const ans = btoa(JSON.stringify(pc.localDescription));
-          document.getElementById('outCode').value = ans;
-          setStatus('Ответ готов! Скопируйте его и отправьте создателю');
-        } else {
-          setStatus('Устанавливаем связь...');
+          const ansCode = btoa(JSON.stringify(pc.localDescription));
+          document.getElementById('outCode').value = ansCode;
+          setStatus('Ответ готов! Скопируйте его из верхнего поля');
+        } else if (desc.type === 'answer') {
+          if (!pc) return setStatus('Сначала создайте комнату в Шаге 1!');
+          setStatus('Соединяем...');
+          await pc.setRemoteDescription(desc);
         }
       } catch (e) {
-        setStatus('Ошибка кода: ' + e.message);
+        setStatus('Неверный код: ' + e.message);
       }
     }
 
@@ -149,10 +154,10 @@
 
     document.getElementById('btnCopy').onclick = () => {
       const el = document.getElementById('outCode');
-      if (!el.value) return;
+      if (!el.value) return setStatus('Поле пустое — нечего копировать');
       el.select();
       navigator.clipboard ? navigator.clipboard.writeText(el.value) : document.execCommand('copy');
-      setStatus('Скопировано в буфер обмена!');
+      setStatus('Скопировано!');
     };
 
     function send() {
