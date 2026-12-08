@@ -59,7 +59,22 @@
     const pc = new RTCPeerConnection({
       iceServers: [
         { urls: 'stun:https://google.com' },
-        { urls: 'stun:https://twilio.com' }
+        { urls: 'stun:openrelay.metered.ca:80' },
+        {
+          urls: 'turn:openrelay.metered.ca:80',
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        },
+        {
+          urls: 'turn:openrelay.metered.ca:443',
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        },
+        {
+          urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        }
       ]
     });
     let dc;
@@ -73,7 +88,7 @@
     function bindChannel(ch) {
       dc = ch;
       dc.onopen = () => {
-        setStatus('Подключено напрямую ✔', true);
+        setStatus('Подключено ✔', true);
         document.getElementById('setup').style.display = 'none';
         document.getElementById('chat').style.display = 'block';
       };
@@ -82,22 +97,20 @@
 
     pc.ondatachannel = e => bindChannel(e.channel);
     pc.oniceconnectionstatechange = () => {
-      if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected') {
-        setStatus('Не удалось пробить NAT (нужен общий Wi-Fi или TURN)');
-      }
+      setStatus('Состояние сети: ' + pc.iceConnectionState, pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed');
     };
 
     function waitIce() {
       return new Promise(r => {
         if (pc.iceGatheringState === 'complete') return r();
         pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') r(); };
-        setTimeout(r, 2500);
+        setTimeout(r, 3500);
       });
     }
 
     document.getElementById('btnCreate').onclick = async () => {
       try {
-        setStatus('Поиск сетевых адресов (2 сек)...');
+        setStatus('Собираем адреса сети (3 сек)...');
         bindChannel(pc.createDataChannel('chat'));
         await pc.setLocalDescription(await pc.createOffer());
         await waitIce();
@@ -118,14 +131,14 @@
         const desc = JSON.parse(atob(raw));
         await pc.setRemoteDescription(desc);
         if (desc.type === 'offer') {
-          setStatus('Создаём ответный код (2 сек)...');
+          setStatus('Создаём ответный код (3 сек)...');
           await pc.setLocalDescription(await pc.createAnswer());
           await waitIce();
           const ans = btoa(JSON.stringify(pc.localDescription));
           document.getElementById('outCode').value = ans;
-          setStatus('Ответ готов! Скопируйте его из верхнего поля и отправьте создателю');
+          setStatus('Ответ готов! Скопируйте его и отправьте создателю');
         } else {
-          setStatus('Соединяем устройства...');
+          setStatus('Устанавливаем связь...');
         }
       } catch (e) {
         setStatus('Ошибка кода: ' + e.message);
