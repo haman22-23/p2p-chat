@@ -1,13 +1,14 @@
 {
-  "name": "Мой Мессенджер",
-  "short_name": "Мессенджер",
-  "start_url": "./index.html",
+  "name": "Pulse Ultra",
+  "short_name": "Pulse",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#0e1621",
-  "theme_color": "#17212b",
+  "background_color": "#090d13",
+  "theme_color": "#141e29",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%232b5278'/%3E%3Cpath d='M380 140L110 245l95 35 135-95-105 115 80 65z' fill='%23fff'/%3E%3C/svg%3E",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%230284c7'/%3E%3Cpath d='M380 140L110 245l95 35 135-95-105 115 80 65z' fill='%23fff'/%3E%3C/svg%3E",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
