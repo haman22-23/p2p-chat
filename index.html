@@ -4,28 +4,32 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Мой Мессенджер</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#17212b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: #0e1621; color: #f5f5f5; display: flex; justify-content: center; height: 100dvh; overflow: hidden; }
     .app { width: 100%; max-width: 500px; background: #17212b; display: flex; flex-direction: column; height: 100%; position: relative; }
-    .top-bar { background: #17212b; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #0e1621; min-height: 58px; }
-    .top-left { display: flex; align-items: center; gap: 12px; }
-    .back-btn { background: none; border: none; color: #6ab2f2; font-size: 22px; padding: 0; margin: 0; width: auto; cursor: pointer; }
-    .avatar { width: 42px; height: 42px; border-radius: 50%; background: #2b5278; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
-    .title { font-weight: 600; font-size: 16px; }
+    .top-bar { background: #17212b; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #0e1621; min-height: 58px; }
+    .top-left { display: flex; align-items: center; gap: 10px; min-width: 0; cursor: pointer; }
+    .top-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .back-btn { background: none; border: none; color: #6ab2f2; font-size: 22px; padding: 0 4px 0 0; margin: 0; width: auto; cursor: pointer; }
+    .avatar { width: 42px; height: 42px; border-radius: 50%; background: #2b5278; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; overflow: hidden; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .title { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sub { font-size: 12px; color: #708499; }
     .sub.on { color: #6ab2f2; }
     .screen { display: none; flex-direction: column; flex: 1; overflow: hidden; }
     .screen.active { display: flex; }
-    #authScreen { padding: 24px 18px; justify-content: center; overflow-y: auto; }
+    #authScreen { padding: 20px 16px; justify-content: center; overflow-y: auto; }
     .card { background: #242f3d; padding: 18px; border-radius: 14px; }
     .label { font-size: 13px; color: #708499; margin: 10px 0 6px; }
-    input[type="text"] { width: 100%; background: #17212b; color: #fff; border: 1px solid #2b5278; border-radius: 10px; padding: 12px; font-size: 15px; outline: none; }
-    .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; background: #2b5278; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 14px; }
-    .btn:active { opacity: 0.85; }
+    input[type="text"], input[type="tel"] { width: 100%; background: #17212b; color: #fff; border: 1px solid #2b5278; border-radius: 10px; padding: 11px; font-size: 15px; outline: none; }
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; background: #2b5278; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 12px; }
+    .btn.sec { background: #17212b; border: 1px solid #2b5278; }
     .chat-list { flex: 1; overflow-y: auto; }
     .chat-item { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-bottom: 1px solid #0e1621; cursor: pointer; }
-    .chat-item:active { background: #202b36; }
     .chat-meta { flex: 1; min-width: 0; }
     .chat-row1 { display: flex; justify-content: space-between; align-items: baseline; }
     .chat-name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -43,38 +47,45 @@
     .m audio { max-width: 220px; height: 36px; margin-top: 4px; }
     .bar { background: #17212b; padding: 8px 10px; display: flex; gap: 8px; align-items: center; }
     .bar input { flex: 1; border-radius: 20px; padding: 10px 14px; border: none; background: #242f3d; }
-    .rbtn { width: 40px; height: 40px; border-radius: 50%; border: none; background: #242f3d; color: #8da2b5; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .rbtn { width: 38px; height: 38px; border-radius: 50%; border: none; background: #242f3d; color: #8da2b5; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .rbtn.send { background: #2b5278; color: #fff; }
     .rbtn.rec { background: #d93025; color: #fff; }
-    .modal { position: absolute; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
-    .modal-box { background: #17212b; padding: 18px; border-radius: 14px; width: 100%; max-width: 360px; text-align: center; }
-    .modal-box canvas { background: #fff; padding: 10px; border-radius: 10px; width: 190px; height: 190px; margin: 10px auto; display: block; }
+    .modal { position: absolute; inset: 0; background: rgba(0,0,0,0.8); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+    .modal-box { background: #17212b; padding: 18px; border-radius: 14px; width: 100%; max-width: 360px; text-align: center; max-height: 90dvh; overflow-y: auto; }
+    .modal-box canvas { background: #fff; padding: 10px; border-radius: 10px; width: 180px; height: 180px; margin: 10px auto; display: block; }
+    .ava-pick { width: 76px; height: 76px; border-radius: 50%; background: #2b5278; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; font-size: 28px; cursor: pointer; overflow: hidden; border: 2px solid #6ab2f2; }
+    .ava-pick img { width: 100%; height: 100%; object-fit: cover; }
   </style>
 </head>
 <body>
   <div class="app">
     <div id="authScreen" class="screen">
       <div class="card">
-        <h2 style="margin:0 0 6px;color:#6ab2f2;">✈️ Мой Мессенджер</h2>
-        <div class="sub">Создайте профиль, чтобы писать друзьям по нику</div>
+        <h2 style="margin:0 0 6px;color:#6ab2f2;text-align:center;">✈️ Профиль</h2>
+        <div class="ava-pick" id="regAvaBox" title="Нажмите, чтобы выбрать фото">📷</div>
+        <input type="file" id="regAvaInput" accept="image/*" style="display:none" />
+        <div class="sub" style="text-align:center;">Нажмите на кружок, чтобы поставить аватарку</div>
         <div class="label">Ваше имя:</div>
         <input type="text" id="regName" placeholder="Например: Алексей" />
         <div class="label">Ваш уникальный @ник (латиницей):</div>
         <input type="text" id="regUser" placeholder="Например: alex77" />
-        <button id="btnSaveProfile" class="btn">Продолжить</button>
+        <button id="btnSaveProfile" class="btn">Сохранить и войти</button>
       </div>
     </div>
 
     <div id="listScreen" class="screen">
       <div class="top-bar">
-        <div class="top-left">
+        <div class="top-left" id="btnEditProfile" title="Редактировать профиль и аватарку">
           <div class="avatar" id="myAvatar">Я</div>
           <div>
             <div class="title" id="myTitle">Чаты</div>
             <div class="sub on" id="netStatus">подключение...</div>
           </div>
         </div>
-        <button id="btnMyQR" class="rbtn" title="Мой QR и ссылка">QR</button>
+        <div class="top-actions">
+          <button id="btnNotify" class="rbtn" title="Уведомления">🔔</button>
+          <button id="btnMyQR" class="rbtn" title="Мой QR">QR</button>
+        </div>
       </div>
       <div class="chat-list" id="chatList"></div>
       <button id="btnNewChat" class="fab" title="Написать пользователю">✏️</button>
@@ -89,6 +100,9 @@
             <div class="title" id="peerTitle">Имя</div>
             <div class="sub" id="peerSub">@ник</div>
           </div>
+        </div>
+        <div class="top-actions">
+          <button id="btnSmsAlert" class="rbtn" title="Позвать по СМС через телефон" style="width:auto;padding:0 10px;border-radius:14px;font-size:12px;">💬 СМС</button>
         </div>
       </div>
       <div class="msgs" id="msgs"></div>
@@ -139,9 +153,7 @@
         let pad = 0;
         while (cw.length < tot) { cw.push(pad % 2 === 0 ? 236 : 17); pad++; }
         const fcw = cw.concat(rsEnc(cw, ec));
-
-        const mat = Array.from({ length: sz }, () => new Int8Array(sz));
-        const res = Array.from({ length: sz }, () => new Uint8Array(sz));
+        const mat = Array.from({ length: sz }, () => new Int8Array(sz)), res = Array.from({ length: sz }, () => new Uint8Array(sz));
         const set = (r, c, v) => { if (r >= 0 && r < sz && c >= 0 && c < sz) { mat[r][c] = v; res[r][c] = 1; } };
         const fnd = (r, c) => {
           for (let dr = -1; dr <= 7; dr++) for (let dc = -1; dc <= 7; dc++) {
@@ -156,7 +168,6 @@
         for (let i = 0; i < 9; i++) { set(8, i, 0); set(i, 8, 0); }
         for (let i = 0; i < 8; i++) { set(8, sz - 1 - i, 0); set(sz - 1 - i, 8, 0); }
         set(sz - 8, 8, 1);
-
         const ab = new Array();
         fcw.forEach(b => { for (let i = 7; i >= 0; i--) ab.push((b >> i) & 1); });
         let bi = 0, up = true;
@@ -164,10 +175,7 @@
           if (col === 6) col--;
           for (let i = 0; i < sz; i++) {
             const r = up ? sz - 1 - i : i;
-            for (let dc = 0; dc < 2; dc++) {
-              const c = col - dc;
-              if (!res[r][c]) mat[r][c] = (bi < ab.length ? ab[bi++] : 0) ^ ((r + c) % 2 === 0 ? 1 : 0);
-            }
+            for (let dc = 0; dc < 2; dc++) { const c = col - dc; if (!res[r][c]) mat[r][c] = (bi < ab.length ? ab[bi++] : 0) ^ ((r + c) % 2 === 0 ? 1 : 0); }
           }
           up = !up;
         }
@@ -177,12 +185,12 @@
         for (let i = 0; i < 15; i++) { mat[fc1[i][0]][fc1[i][1]] = fmt[i]; mat[fc2[i][0]][fc2[i][1]] = fmt[i]; }
         const sc = 7; canvas.width = canvas.height = (sz + 4) * sc;
         const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#000';
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = '#000';
         for (let r = 0; r < sz; r++) for (let c = 0; c < sz; c++) if (mat[r][c]) ctx.fillRect((c + 2) * sc, (r + 2) * sc, sc, sc);
       }
       return { draw };
     })();
+
     class MiniMQTT {
       constructor(url) { this.url = url; this.ws = null; this.onMsg = null; this.onReady = null; }
       encStr(s) { const b = new TextEncoder().encode(s); return Uint8Array.of(b.length >> 8, b.length & 255, ...b); }
@@ -216,25 +224,58 @@
         pkt[0] = 0x82; pkt.set(len, 1); pkt.set(body, 1 + len.length);
         this.ws.send(pkt);
       }
-      pub(topic, text) {
+      pub(topic, text, retain) {
         if (!this.ws || this.ws.readyState !== 1) return;
         const tp = this.encStr(topic), pl = new TextEncoder().encode(text);
         const body = new Uint8Array(tp.length + pl.length); body.set(tp); body.set(pl, tp.length);
         const len = this.encLen(body.length), pkt = new Uint8Array(1 + len.length + body.length);
-        pkt[0] = 0x30; pkt.set(len, 1); pkt.set(body, 1 + len.length);
+        pkt[0] = retain ? 0x31 : 0x30; pkt.set(len, 1); pkt.set(body, 1 + len.length);
         this.ws.send(pkt);
       }
     }
-
-    let mqtt, profile = JSON.parse(localStorage.getItem('tg_profile') || 'null');
+    let mqtt, swReg = null, profile = JSON.parse(localStorage.getItem('tg_profile') || 'null');
     let chats = JSON.parse(localStorage.getItem('tg_chats') || '{}');
-    let activePeer = null, incomingBuffers = {}, mediaRecorder, audioChunks = new Array(), isRecording = false;
+    let seenIds = new Set(JSON.parse(localStorage.getItem('tg_seen') || '[]'));
+    let activePeer = null, incomingBuffers = {}, mediaRecorder, audioChunks = new Array(), isRecording = false, tempAva = '';
     const CHUNK_SIZE = 12000, PREFIX = 'haman_tg_box_';
 
     const cleanUser = u => u.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
     const saveState = () => {
       localStorage.setItem('tg_profile', JSON.stringify(profile));
-      try { localStorage.setItem('tg_chats', JSON.stringify(chats)); } catch {}
+      try {
+        localStorage.setItem('tg_chats', JSON.stringify(chats));
+        localStorage.setItem('tg_seen', JSON.stringify(Array.from(seenIds).slice(-300)));
+      } catch {}
+    };
+
+    function setAvaHTML(el, name, avaData) {
+      if (avaData) el.innerHTML = `<img src="${avaData}" alt="ava" />`;
+      else el.textContent = (name || '?').slice(0, 1).toUpperCase();
+    }
+
+    function compressAvatar(file, cb) {
+      const r = new FileReader();
+      r.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = c.height = 96;
+          const ctx = c.getContext('2d');
+          const min = Math.min(img.width, img.height);
+          ctx.drawImage(img, (img.width - min) / 2, (img.height - min) / 2, min, min, 0, 0, 96, 96);
+          cb(c.toDataURL('image/jpeg', 0.75));
+        };
+        img.src = r.result;
+      };
+      r.readAsDataURL(file);
+    }
+
+    document.getElementById('regAvaBox').onclick = () => document.getElementById('regAvaInput').click();
+    document.getElementById('regAvaInput').onchange = e => {
+      if (e.target.files[0]) compressAvatar(e.target.files[0], url => {
+        tempAva = url;
+        document.getElementById('regAvaBox').innerHTML = `<img src="${url}" />`;
+      });
     };
 
     function showScreen(id) {
@@ -242,26 +283,46 @@
       document.getElementById(id).classList.add('active');
     }
 
-    function beep() {
+    function notifyAlert(title, body) {
       try {
+        if (navigator.vibrate) navigator.vibrate(Array.of(150, 70, 150));
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
         const osc = ctx.createOscillator(), g = ctx.createGain();
         osc.connect(g); g.connect(ctx.destination);
-        osc.frequency.value = 720; g.gain.value = 0.08;
-        osc.start(); osc.stop(ctx.currentTime + 0.11);
+        osc.frequency.value = 820; g.gain.value = 0.14;
+        osc.start(); osc.stop(ctx.currentTime + 0.15);
       } catch {}
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          if (swReg && swReg.showNotification) swReg.showNotification(title, { body, vibrate: Array.of(150, 70, 150) });
+          else if (document.hidden) new Notification(title, { body });
+        }
+      } catch {}
+      document.title = '💬 ' + title;
+      setTimeout(() => { document.title = 'Мой Мессенджер'; }, 4000);
     }
 
+    document.getElementById('btnNotify').onclick = async () => {
+      if (!('Notification' in window)) return alert('Браузер не поддерживает системные уведомления');
+      const res = await Notification.requestPermission();
+      if (res === 'granted') notifyAlert('Уведомления работают!', 'Вы будете получать звуковые и всплывающие оповещения');
+      else alert('Включите уведомления для этого сайта в настройках браузера');
+    };
+
     function startApp() {
-      document.getElementById('myAvatar').textContent = profile.name.slice(0, 1).toUpperCase();
+      setAvaHTML(document.getElementById('myAvatar'), profile.name, profile.ava);
       document.getElementById('myTitle').textContent = profile.name + ' (@' + profile.user + ')';
       showScreen('listScreen');
       renderChatList();
+      if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
 
       mqtt = new MiniMQTT('wss://broker.emqx.io:8084/mqtt');
       mqtt.onReady = () => {
-        document.getElementById('netStatus').textContent = 'в сети';
+        document.getElementById('netStatus').textContent = 'в сети • нажмите для профиля';
         mqtt.sub(PREFIX + profile.user);
+        Object.keys(chats).forEach(peerUser => {
+          mqtt.pub(PREFIX + peerUser, JSON.stringify({ sys: 'sync_req', fromUser: profile.user, fromName: profile.name, fromAva: profile.ava || '' }), false);
+        });
         const startPeer = cleanUser(new URLSearchParams(location.search).get('u') || '');
         if (startPeer && startPeer !== profile.user) {
           history.replaceState(null, '', location.pathname);
@@ -271,6 +332,13 @@
       mqtt.onMsg = raw => {
         try {
           const pkt = JSON.parse(raw);
+          if (pkt.sys === 'sync_req') {
+            ensureChat(pkt.fromUser, pkt.fromName, pkt.fromAva);
+            saveState(); renderChatList();
+            const mySent = (chats[pkt.fromUser].msgs || new Array()).filter(m => m.who === 'me').slice(-15);
+            mySent.forEach(m => transmitWire(pkt.fromUser, m, false));
+            return;
+          }
           if (!incomingBuffers[pkt.id]) incomingBuffers[pkt.id] = new Array(pkt.total);
           incomingBuffers[pkt.id][pkt.i] = pkt.part;
           if (!incomingBuffers[pkt.id].includes(undefined)) {
@@ -286,57 +354,77 @@
       const name = document.getElementById('regName').value.trim();
       const user = cleanUser(document.getElementById('regUser').value);
       if (!name || user.length < 3) return alert('Введите имя и ник (минимум 3 английские буквы/цифры)');
-      profile = { name, user };
+      profile = { name, user, ava: tempAva || (profile ? profile.ava : '') };
       saveState();
       startApp();
     };
 
-    function ensureChat(user, name) {
-      if (!chats[user]) chats[user] = { user, name: name || '@' + user, unread: 0, msgs: new Array() };
-      else if (name && name !== '@' + user) chats[user].name = name;
+    function ensureChat(user, name, ava) {
+      if (!chats[user]) chats[user] = { user, name: name || '@' + user, ava: ava || '', unread: 0, msgs: new Array() };
+      else {
+        if (name && name !== '@' + user) chats[user].name = name;
+        if (ava) chats[user].ava = ava;
+      }
     }
 
     function receiveMessage(msg) {
-      ensureChat(msg.fromUser, msg.fromName);
-      chats[msg.fromUser].msgs.push({ who: 'peer', kind: msg.kind, content: msg.content, fileName: msg.fileName, time: msg.time });
-      if (activePeer === msg.fromUser) appendBubble(chats[msg.fromUser].msgs[chats[msg.fromUser].msgs.length - 1]);
-      else chats[msg.fromUser].unread = (chats[msg.fromUser].unread || 0) + 1;
-      saveState(); renderChatList(); beep();
+      if (msg.msgId && seenIds.has(msg.msgId)) return;
+      if (msg.msgId) seenIds.add(msg.msgId);
+      ensureChat(msg.fromUser, msg.fromName, msg.fromAva);
+      chats[msg.fromUser].msgs.push({ msgId: msg.msgId, who: 'peer', kind: msg.kind, content: msg.content, fileName: msg.fileName, time: msg.time });
+      if (activePeer === msg.fromUser) {
+        setAvaHTML(document.getElementById('peerAvatar'), chats[msg.fromUser].name, chats[msg.fromUser].ava);
+        document.getElementById('peerTitle').textContent = chats[msg.fromUser].name;
+        appendBubble(chats[msg.fromUser].msgs[chats[msg.fromUser].msgs.length - 1]);
+      } else {
+        chats[msg.fromUser].unread = (chats[msg.fromUser].unread || 0) + 1;
+      }
+      saveState(); renderChatList();
+      const preview = msg.kind === 'text' ? msg.content : (msg.kind === 'audio' ? '🎤 Голосовое сообщение' : '📎 Медиа / документ');
+      notifyAlert(msg.fromName, preview);
     }
-
     function renderChatList() {
       const list = document.getElementById('chatList');
       list.innerHTML = '';
       const keys = Object.keys(chats);
       if (keys.length === 0) {
-        list.innerHTML = '<div style="text-align:center;color:#708499;padding:40px 20px;">Пока нет диалогов.<br>Нажмите ✏️ внизу, чтобы написать по @нику, или поделитесь своим QR-кодом.</div>';
+        list.innerHTML = '<div style="text-align:center;color:#708499;padding:40px 20px;">Пока нет чатов.<br>Нажмите ✏️ внизу, чтобы написать по @нику, или QR вверху.</div>';
         return;
       }
       keys.forEach(u => {
         const c = chats[u], last = c.msgs[c.msgs.length - 1];
-        const preview = !last ? 'Нет сообщений' : (last.kind === 'text' ? last.content : (last.kind === 'audio' ? '🎤 Голосовое' : '📎 Медиафайл'));
+        const preview = !last ? 'Нет сообщений' : (last.kind === 'text' ? last.content : (last.kind === 'audio' ? '🎤 Голосовое' : '📎 Файл / медиа'));
         const item = document.createElement('div');
         item.className = 'chat-item';
-        item.innerHTML = `<div class="avatar">${c.name.slice(0, 1).toUpperCase()}</div><div class="chat-meta"><div class="chat-row1"><div class="chat-name">${c.name}</div><div class="chat-time">${last ? last.time : ''}</div></div><div class="chat-row1"><div class="chat-last">${preview}</div>${c.unread ? `<span class="badge">${c.unread}</span>` : ''}</div></div>`;
+        const avaHtml = c.ava ? `<img src="${c.ava}" />` : c.name.slice(0, 1).toUpperCase();
+        item.innerHTML = `<div class="avatar">${avaHtml}</div><div class="chat-meta"><div class="chat-row1"><div class="chat-name">${c.name}</div><div class="chat-time">${last ? last.time : ''}</div></div><div class="chat-row1"><div class="chat-last">${preview}</div>${c.unread ? `<span class="badge">${c.unread}</span>` : ''}</div></div>`;
         item.onclick = () => openDialog(u, c.name);
         list.appendChild(item);
       });
     }
+
     function openDialog(user, name) {
       ensureChat(user, name);
       activePeer = user;
       chats[user].unread = 0;
       saveState(); renderChatList();
-      document.getElementById('peerAvatar').textContent = chats[user].name.slice(0, 1).toUpperCase();
+      setAvaHTML(document.getElementById('peerAvatar'), chats[user].name, chats[user].ava);
       document.getElementById('peerTitle').textContent = chats[user].name;
       document.getElementById('peerSub').textContent = '@' + user;
       const box = document.getElementById('msgs');
       box.innerHTML = '';
       chats[user].msgs.forEach(m => appendBubble(m));
       showScreen('dialogScreen');
+      if (mqtt) mqtt.pub(PREFIX + user, JSON.stringify({ sys: 'sync_req', fromUser: profile.user, fromName: profile.name, fromAva: profile.ava || '' }), false);
     }
 
     document.getElementById('btnBack').onclick = () => { activePeer = null; showScreen('listScreen'); renderChatList(); };
+
+    document.getElementById('btnSmsAlert').onclick = () => {
+      const link = location.origin + location.pathname + '?u=' + profile.user;
+      const smsText = encodeURIComponent(`Привет! Я написал тебе в мессенджере, зайди в чат: ${link}`);
+      location.href = `sms:?&body=${smsText}`;
+    };
 
     function appendBubble(m) {
       const box = document.getElementById('msgs'), div = document.createElement('div');
@@ -345,23 +433,28 @@
       else if (m.kind === 'image') { const img = document.createElement('img'); img.src = m.content; div.appendChild(img); }
       else if (m.kind === 'video') { const vid = document.createElement('video'); vid.src = m.content; vid.controls = true; vid.playsInline = true; div.appendChild(vid); }
       else if (m.kind === 'audio') { const aud = document.createElement('audio'); aud.src = m.content; aud.controls = true; div.appendChild(aud); }
-      else { const a = document.createElement('a'); a.href = m.content; a.download = m.fileName || 'file'; a.textContent = '📄 ' + (m.fileName || 'файл'); a.style.color = '#6ab2f2'; div.appendChild(a); }
+      else { const a = document.createElement('a'); a.href = m.content; a.download = m.fileName || 'file'; a.textContent = '📄 Скачать: ' + (m.fileName || 'документ'); a.style.color = '#6ab2f2'; div.appendChild(a); }
       const tm = document.createElement('div'); tm.className = 'time'; tm.textContent = m.time; div.appendChild(tm);
       box.appendChild(div); box.scrollTop = box.scrollHeight;
+    }
+
+    function transmitWire(targetUser, localObj, retainFlag) {
+      if (!mqtt) return;
+      const wireObj = { msgId: localObj.msgId, fromUser: profile.user, fromName: profile.name, fromAva: profile.ava || '', kind: localObj.kind, content: localObj.content, fileName: localObj.fileName, time: localObj.time };
+      const str = JSON.stringify(wireObj), id = localObj.msgId, tot = Math.ceil(str.length / CHUNK_SIZE);
+      for (let i = 0; i < tot; i++) {
+        mqtt.pub(PREFIX + targetUser, JSON.stringify({ id, i, total: tot, part: str.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE) }), retainFlag && tot === 1);
+      }
     }
 
     function sendToPeer(kind, content, fileName) {
       if (!activePeer || !mqtt) return;
       const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const localObj = { who: 'me', kind, content, fileName, time };
+      const msgId = profile.user + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const localObj = { msgId, who: 'me', kind, content, fileName, time };
       chats[activePeer].msgs.push(localObj);
       saveState(); appendBubble(localObj);
-
-      const wireObj = { fromUser: profile.user, fromName: profile.name, kind, content, fileName, time };
-      const str = JSON.stringify(wireObj), id = Date.now() + '_' + Math.random().toString(36).slice(2, 6), tot = Math.ceil(str.length / CHUNK_SIZE);
-      for (let i = 0; i < tot; i++) {
-        mqtt.pub(PREFIX + activePeer, JSON.stringify({ id, i, total: tot, part: str.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE) }));
-      }
+      transmitWire(activePeer, localObj, true);
     }
 
     const txtInput = document.getElementById('txt'), btnSend = document.getElementById('btnSend'), btnVoice = document.getElementById('btnVoice');
@@ -383,7 +476,7 @@
     document.getElementById('btnFile').onclick = () => document.getElementById('fileInput').click();
     document.getElementById('fileInput').onchange = e => {
       const f = e.target.files[0]; if (!f) return;
-      if (f.size > 8 * 1024 * 1024) return alert('Файл должен быть до 8 МБ');
+      if (f.size > 10 * 1024 * 1024) return alert('Файл должен быть до 10 МБ');
       const r = new FileReader();
       r.onload = () => {
         const kind = f.type.startsWith('image/') ? 'image' : f.type.startsWith('video/') ? 'video' : f.type.startsWith('audio/') ? 'audio' : 'file';
@@ -416,9 +509,205 @@
     const modal = document.getElementById('modal'), mBox = document.getElementById('modalContent');
     modal.onclick = e => { if (e.target === modal) modal.style.display = 'none'; };
 
+    document.getElementById('btnEditProfile').onclick = () => {
+      tempAva = profile.ava || '';
+      const avaHtml = tempAva ? `<img src="${tempAva}" />` : profile.name.slice(0, 1).toUpperCase();
+      mBox.innerHTML = `<h3 style="margin:0 0 10px;">Мой профиль</h3>
+        <div class="ava-pick" id="editAvaBox">${avaHtml}</div>
+        <input type="file" id="editAvaInp" accept="image/*" style="display:none" />
+        <div class="sub">Нажмите на фото, чтобы сменить аватарку</div>
+        <div class="label" style="text-align:left;">Имя:</div>
+        <input type="text" id="editNameInp" value="${profile.name}" />
+        <div class="label" style="text-align:left;">Ваш @ник (латиницей):</div>
+        <input type="text" id="editUserInp" value="${profile.user}" />
+        <button id="saveEditBtn" class="btn">Сохранить изменения</button>`;
+      modal.style.display = 'flex';
+      document.getElementById('editAvaBox').onclick = () => document.getElementById('editAvaInp').click();
+      document.getElementById('editAvaInp').onchange = e => {
+        if (e.target.files[0]) compressAvatar(e.target.files[0], url => {
+          tempAva = url;
+          document.getElementById('editAvaBox').innerHTML = `<img src="${url}" />`;
+        });
+      };
+      document.getElementById('saveEditBtn').onclick = () => {
+        const newName = document.getElementById('editNameInp').value.trim();
+        const newUser = cleanUser(document.getElementById('editUserInp').value);
+        if (!newName || newUser.length < 3) return alert('Имя и ник должны быть не короче 3 символов');
+        const changedUser = newUser !== profile.user;
+        profile = { name: newName, user: newUser, ava: tempAva };
+        saveState();
+        modal.style.display = 'none';
+        if (changedUser) location.reload();
+        else { setAvaHTML(document.getElementById('myAvatar'), profile.name, profile.ava); document.getElementById('myTitle').textContent = profile.name + ' (@' + profile.user + ')'; }
+      };
+    };
+
     document.getElementById('btnMyQR').onclick = () => {
       const link = location.origin + location.pathname + '?u=' + profile.user;
-      mBox.innerHTML = `<h3 style="margin:0 0 6px;">Мой профиль: @${profile.user}</h3><div class="sub">Покажите QR-код другу, чтобы он сразу открыл чат с вами</div><canvas id="myQrC"></canvas><button id="copyMyLnk" class="btn">Копировать мою ссылку</button>`;
+      mBox.innerHTML = `<h3 style="margin:0 0 6px;">Мой QR: @${profile.user}</h3><div class="sub">Покажите другу, чтобы он сразу открыл чат с вами</div><canvas id="myQrC"></canvas><button id="copyMyLnk" class="btn">Копировать мою ссылку</button>`;
+      modal.style.display = 'flex';
+      FastQR.draw(document.getElementById('myQrC'), link);
+      document.getElementById('copyMyLnk').onclick = async () => {
+    function renderChatList() {
+      const list = document.getElementById('chatList');
+      list.innerHTML = '';
+      const keys = Object.keys(chats);
+      if (keys.length === 0) {
+        list.innerHTML = '<div style="text-align:center;color:#708499;padding:40px 20px;">Пока нет чатов.<br>Нажмите ✏️ внизу, чтобы написать по @нику, или QR вверху.</div>';
+        return;
+      }
+      keys.forEach(u => {
+        const c = chats[u], last = c.msgs[c.msgs.length - 1];
+        const preview = !last ? 'Нет сообщений' : (last.kind === 'text' ? last.content : (last.kind === 'audio' ? '🎤 Голосовое' : '📎 Файл / медиа'));
+        const item = document.createElement('div');
+        item.className = 'chat-item';
+        const avaHtml = c.ava ? `<img src="${c.ava}" />` : c.name.slice(0, 1).toUpperCase();
+        item.innerHTML = `<div class="avatar">${avaHtml}</div><div class="chat-meta"><div class="chat-row1"><div class="chat-name">${c.name}</div><div class="chat-time">${last ? last.time : ''}</div></div><div class="chat-row1"><div class="chat-last">${preview}</div>${c.unread ? `<span class="badge">${c.unread}</span>` : ''}</div></div>`;
+        item.onclick = () => openDialog(u, c.name);
+        list.appendChild(item);
+      });
+    }
+
+    function openDialog(user, name) {
+      ensureChat(user, name);
+      activePeer = user;
+      chats[user].unread = 0;
+      saveState(); renderChatList();
+      setAvaHTML(document.getElementById('peerAvatar'), chats[user].name, chats[user].ava);
+      document.getElementById('peerTitle').textContent = chats[user].name;
+      document.getElementById('peerSub').textContent = '@' + user;
+      const box = document.getElementById('msgs');
+      box.innerHTML = '';
+      chats[user].msgs.forEach(m => appendBubble(m));
+      showScreen('dialogScreen');
+      if (mqtt) mqtt.pub(PREFIX + user, JSON.stringify({ sys: 'sync_req', fromUser: profile.user, fromName: profile.name, fromAva: profile.ava || '' }), false);
+    }
+
+    document.getElementById('btnBack').onclick = () => { activePeer = null; showScreen('listScreen'); renderChatList(); };
+
+    document.getElementById('btnSmsAlert').onclick = () => {
+      const link = location.origin + location.pathname + '?u=' + profile.user;
+      const smsText = encodeURIComponent(`Привет! Я написал тебе в мессенджере, зайди в чат: ${link}`);
+      location.href = `sms:?&body=${smsText}`;
+    };
+    function appendBubble(m) {
+      const box = document.getElementById('msgs'), div = document.createElement('div');
+      div.className = 'm ' + m.who;
+      if (m.kind === 'text') { const t = document.createElement('div'); t.textContent = m.content; div.appendChild(t); }
+      else if (m.kind === 'image') { const img = document.createElement('img'); img.src = m.content; div.appendChild(img); }
+      else if (m.kind === 'video') { const vid = document.createElement('video'); vid.src = m.content; vid.controls = true; vid.playsInline = true; div.appendChild(vid); }
+      else if (m.kind === 'audio') { const aud = document.createElement('audio'); aud.src = m.content; aud.controls = true; div.appendChild(aud); }
+      else { const a = document.createElement('a'); a.href = m.content; a.download = m.fileName || 'file'; a.textContent = '📄 Скачать: ' + (m.fileName || 'документ'); a.style.color = '#6ab2f2'; div.appendChild(a); }
+      const tm = document.createElement('div'); tm.className = 'time'; tm.textContent = m.time; div.appendChild(tm);
+      box.appendChild(div); box.scrollTop = box.scrollHeight;
+    }
+
+    function transmitWire(targetUser, localObj, retainFlag) {
+      if (!mqtt) return;
+      const wireObj = { msgId: localObj.msgId, fromUser: profile.user, fromName: profile.name, fromAva: profile.ava || '', kind: localObj.kind, content: localObj.content, fileName: localObj.fileName, time: localObj.time };
+      const str = JSON.stringify(wireObj), id = localObj.msgId, tot = Math.ceil(str.length / CHUNK_SIZE);
+      for (let i = 0; i < tot; i++) {
+        mqtt.pub(PREFIX + targetUser, JSON.stringify({ id, i, total: tot, part: str.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE) }), retainFlag && tot === 1);
+      }
+    }
+
+    function sendToPeer(kind, content, fileName) {
+      if (!activePeer || !mqtt) return;
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const msgId = profile.user + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const localObj = { msgId, who: 'me', kind, content, fileName, time };
+      chats[activePeer].msgs.push(localObj);
+      saveState(); appendBubble(localObj);
+      transmitWire(activePeer, localObj, true);
+    }
+
+    const txtInput = document.getElementById('txt'), btnSend = document.getElementById('btnSend'), btnVoice = document.getElementById('btnVoice');
+    txtInput.oninput = () => {
+      const has = txtInput.value.trim().length > 0;
+      btnSend.style.display = has ? 'flex' : 'none';
+      btnVoice.style.display = has ? 'none' : 'flex';
+    };
+
+    function sendText() {
+      const text = txtInput.value.trim();
+      if (!text) return;
+      sendToPeer('text', text);
+      txtInput.value = ''; txtInput.oninput();
+    }
+    btnSend.onclick = sendText;
+    txtInput.onkeydown = e => { if (e.key === 'Enter') sendText(); };
+
+    document.getElementById('btnFile').onclick = () => document.getElementById('fileInput').click();
+    document.getElementById('fileInput').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      if (f.size > 10 * 1024 * 1024) return alert('Файл должен быть до 10 МБ');
+      const r = new FileReader();
+      r.onload = () => {
+        const kind = f.type.startsWith('image/') ? 'image' : f.type.startsWith('video/') ? 'video' : f.type.startsWith('audio/') ? 'audio' : 'file';
+        sendToPeer(kind, r.result, f.name);
+      };
+      r.readAsDataURL(f); e.target.value = '';
+    };
+
+    btnVoice.onclick = async () => {
+      if (!isRecording) {
+        try {
+          const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const mime = MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+          mediaRecorder = mime ? new MediaRecorder(st, { mimeType: mime }) : new MediaRecorder(st);
+          audioChunks = new Array();
+          mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            st.getTracks().forEach(t => t.stop());
+            const r = new FileReader();
+            r.onload = () => sendToPeer('audio', r.result);
+            r.readAsDataURL(new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/mp4' }));
+          };
+          mediaRecorder.start(); isRecording = true; btnVoice.classList.add('rec'); btnVoice.textContent = '⏹';
+        } catch (err) { alert('Разрешите микрофон в настройках браузера: ' + err.message); }
+      } else {
+        mediaRecorder.stop(); isRecording = false; btnVoice.classList.remove('rec'); btnVoice.textContent = '🎤';
+      }
+    };
+    const modal = document.getElementById('modal'), mBox = document.getElementById('modalContent');
+    modal.onclick = e => { if (e.target === modal) modal.style.display = 'none'; };
+
+    document.getElementById('btnEditProfile').onclick = () => {
+      tempAva = profile.ava || '';
+      const avaHtml = tempAva ? `<img src="${tempAva}" />` : profile.name.slice(0, 1).toUpperCase();
+      mBox.innerHTML = `<h3 style="margin:0 0 10px;">Мой профиль</h3>
+        <div class="ava-pick" id="editAvaBox">${avaHtml}</div>
+        <input type="file" id="editAvaInp" accept="image/*" style="display:none" />
+        <div class="sub">Нажмите на фото, чтобы сменить аватарку</div>
+        <div class="label" style="text-align:left;">Имя:</div>
+        <input type="text" id="editNameInp" value="${profile.name}" />
+        <div class="label" style="text-align:left;">Ваш @ник (латиницей):</div>
+        <input type="text" id="editUserInp" value="${profile.user}" />
+        <button id="saveEditBtn" class="btn">Сохранить изменения</button>`;
+      modal.style.display = 'flex';
+      document.getElementById('editAvaBox').onclick = () => document.getElementById('editAvaInp').click();
+      document.getElementById('editAvaInp').onchange = e => {
+        if (e.target.files[0]) compressAvatar(e.target.files[0], url => {
+          tempAva = url;
+          document.getElementById('editAvaBox').innerHTML = `<img src="${url}" />`;
+        });
+      };
+      document.getElementById('saveEditBtn').onclick = () => {
+        const newName = document.getElementById('editNameInp').value.trim();
+        const newUser = cleanUser(document.getElementById('editUserInp').value);
+        if (!newName || newUser.length < 3) return alert('Имя и ник должны быть не короче 3 символов');
+        const changedUser = newUser !== profile.user;
+        profile = { name: newName, user: newUser, ava: tempAva };
+        saveState();
+        modal.style.display = 'none';
+        if (changedUser) location.reload();
+        else { setAvaHTML(document.getElementById('myAvatar'), profile.name, profile.ava); document.getElementById('myTitle').textContent = profile.name + ' (@' + profile.user + ')'; }
+      };
+    };
+
+    document.getElementById('btnMyQR').onclick = () => {
+      const link = location.origin + location.pathname + '?u=' + profile.user;
+      mBox.innerHTML = `<h3 style="margin:0 0 6px;">Мой QR: @${profile.user}</h3><div class="sub">Покажите другу, чтобы он сразу открыл чат с вами</div><canvas id="myQrC"></canvas><button id="copyMyLnk" class="btn">Копировать мою ссылку</button>`;
       modal.style.display = 'flex';
       FastQR.draw(document.getElementById('myQrC'), link);
       document.getElementById('copyMyLnk').onclick = async () => {
@@ -437,6 +726,7 @@
       };
     };
 
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {});
     if (profile) startApp(); else showScreen('authScreen');
   </script>
 </body>
