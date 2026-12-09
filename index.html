@@ -247,7 +247,6 @@
         this.bc = ('BroadcastChannel' in window) ? new BroadcastChannel('pulse_lan_443') : null;
         if (this.bc) this.bc.onmessage = e => { if (this.onMsg) this.onMsg(e.data); };
         window.addEventListener('online', () => this.reconnectAll());
-        document.addEventListener('visibilitychange', () => { if (!document.hidden) this.reconnectAll(); });
       }
       connect() {
         this.connected = true;
@@ -264,11 +263,11 @@
         this.subs.add(topic);
         const openStream = () => {
           if (!this.subs.has(topic)) return;
-          const es = new EventSource('https://ntfy.sh' + encodeURIComponent(topic) + '/sse?since=15m');
+          const es = new EventSource('https://ntfy.sh' + encodeURIComponent(topic) + '/sse?since=10m');
           es.onmessage = e => {
             try { const d = JSON.parse(e.data); if (d && d.message && this.onMsg) this.onMsg(d.message); } catch {}
           };
-          es.onerror = () => { es.close(); setTimeout(openStream, 2000); };
+          es.onerror = () => { es.close(); setTimeout(openStream, 3000); };
           this.es.set(topic, es);
         };
         openStream();
@@ -276,7 +275,11 @@
       async pub(topic, text) {
         if (this.bc) try { this.bc.postMessage(text); } catch {}
         try {
-          const res = await fetch('https://ntfy.sh' + encodeURIComponent(topic), { method: 'POST', body: text });
+          const res = await fetch('https://ntfy.sh' + encodeURIComponent(topic), {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+            body: text
+          });
           return res.ok;
         } catch { return false; }
       }
