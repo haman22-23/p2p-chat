@@ -25,9 +25,8 @@
     #authScreen { padding: 20px 16px; justify-content: center; overflow-y: auto; }
     .card { background: #242f3d; padding: 18px; border-radius: 14px; }
     .label { font-size: 13px; color: #708499; margin: 10px 0 6px; }
-    input[type="text"], input[type="tel"] { width: 100%; background: #17212b; color: #fff; border: 1px solid #2b5278; border-radius: 10px; padding: 11px; font-size: 15px; outline: none; }
+    input[type="text"] { width: 100%; background: #17212b; color: #fff; border: 1px solid #2b5278; border-radius: 10px; padding: 11px; font-size: 15px; outline: none; }
     .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; background: #2b5278; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 12px; }
-    .btn.sec { background: #17212b; border: 1px solid #2b5278; }
     .chat-list { flex: 1; overflow-y: auto; }
     .chat-item { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-bottom: 1px solid #0e1621; cursor: pointer; }
     .chat-meta { flex: 1; min-width: 0; }
@@ -62,9 +61,9 @@
     <div id="authScreen" class="screen">
       <div class="card">
         <h2 style="margin:0 0 6px;color:#6ab2f2;text-align:center;">✈️ Профиль</h2>
-        <div class="ava-pick" id="regAvaBox" title="Нажмите, чтобы выбрать фото">📷</div>
+        <div class="ava-pick" id="regAvaBox">📷</div>
         <input type="file" id="regAvaInput" accept="image/*" style="display:none" />
-        <div class="sub" style="text-align:center;">Нажмите на кружок, чтобы поставить аватарку</div>
+        <div class="sub" style="text-align:center;">Нажмите на кружок, чтобы выбрать аватарку</div>
         <div class="label">Ваше имя:</div>
         <input type="text" id="regName" placeholder="Например: Алексей" />
         <div class="label">Ваш уникальный @ник (латиницей):</div>
@@ -75,7 +74,7 @@
 
     <div id="listScreen" class="screen">
       <div class="top-bar">
-        <div class="top-left" id="btnEditProfile" title="Редактировать профиль и аватарку">
+        <div class="top-left" id="btnEditProfile">
           <div class="avatar" id="myAvatar">Я</div>
           <div>
             <div class="title" id="myTitle">Чаты</div>
@@ -83,12 +82,12 @@
           </div>
         </div>
         <div class="top-actions">
-          <button id="btnNotify" class="rbtn" title="Уведомления">🔔</button>
-          <button id="btnMyQR" class="rbtn" title="Мой QR">QR</button>
+          <button id="btnNotify" class="rbtn">🔔</button>
+          <button id="btnMyQR" class="rbtn">QR</button>
         </div>
       </div>
       <div class="chat-list" id="chatList"></div>
-      <button id="btnNewChat" class="fab" title="Написать пользователю">✏️</button>
+      <button id="btnNewChat" class="fab">✏️</button>
     </div>
 
     <div id="dialogScreen" class="screen">
@@ -102,7 +101,7 @@
           </div>
         </div>
         <div class="top-actions">
-          <button id="btnSmsAlert" class="rbtn" title="Позвать по СМС через телефон" style="width:auto;padding:0 10px;border-radius:14px;font-size:12px;">💬 СМС</button>
+          <button id="btnSmsAlert" class="rbtn" style="width:auto;padding:0 10px;border-radius:14px;font-size:12px;">💬 СМС</button>
         </div>
       </div>
       <div class="msgs" id="msgs"></div>
@@ -190,7 +189,6 @@
       }
       return { draw };
     })();
-
     class MiniMQTT {
       constructor(url) { this.url = url; this.ws = null; this.onMsg = null; this.onReady = null; }
       encStr(s) { const b = new TextEncoder().encode(s); return Uint8Array.of(b.length >> 8, b.length & 255, ...b); }
@@ -258,10 +256,8 @@
       r.onload = () => {
         const img = new Image();
         img.onload = () => {
-          const c = document.createElement('canvas');
-          c.width = c.height = 96;
-          const ctx = c.getContext('2d');
-          const min = Math.min(img.width, img.height);
+          const c = document.createElement('canvas'); c.width = c.height = 96;
+          const ctx = c.getContext('2d'), min = Math.min(img.width, img.height);
           ctx.drawImage(img, (img.width - min) / 2, (img.height - min) / 2, min, min, 0, 0, 96, 96);
           cb(c.toDataURL('image/jpeg', 0.75));
         };
@@ -303,12 +299,11 @@
     }
 
     document.getElementById('btnNotify').onclick = async () => {
-      if (!('Notification' in window)) return alert('Браузер не поддерживает системные уведомления');
+      if (!('Notification' in window)) return alert('Браузер не поддерживает уведомления');
       const res = await Notification.requestPermission();
-      if (res === 'granted') notifyAlert('Уведомления работают!', 'Вы будете получать звуковые и всплывающие оповещения');
-      else alert('Включите уведомления для этого сайта в настройках браузера');
+      if (res === 'granted') notifyAlert('Уведомления включены!', 'Вы будете получать оповещения');
+      else alert('Разрешите уведомления в настройках браузера');
     };
-
     function startApp() {
       setAvaHTML(document.getElementById('myAvatar'), profile.name, profile.ava);
       document.getElementById('myTitle').textContent = profile.name + ' (@' + profile.user + ')';
@@ -353,10 +348,9 @@
     document.getElementById('btnSaveProfile').onclick = () => {
       const name = document.getElementById('regName').value.trim();
       const user = cleanUser(document.getElementById('regUser').value);
-      if (!name || user.length < 3) return alert('Введите имя и ник (минимум 3 английские буквы/цифры)');
+      if (!name || user.length < 3) return alert('Введите имя и ник (минимум 3 символа)');
       profile = { name, user, ava: tempAva || (profile ? profile.ava : '') };
-      saveState();
-      startApp();
+      saveState(); startApp();
     };
 
     function ensureChat(user, name, ava) {
@@ -380,22 +374,20 @@
         chats[msg.fromUser].unread = (chats[msg.fromUser].unread || 0) + 1;
       }
       saveState(); renderChatList();
-      const preview = msg.kind === 'text' ? msg.content : (msg.kind === 'audio' ? '🎤 Голосовое сообщение' : '📎 Медиа / документ');
+      const preview = msg.kind === 'text' ? msg.content : (msg.kind === 'audio' ? '🎤 Голосовое' : '📎 Медиа / файл');
       notifyAlert(msg.fromName, preview);
     }
     function renderChatList() {
-      const list = document.getElementById('chatList');
-      list.innerHTML = '';
+      const list = document.getElementById('chatList'); list.innerHTML = '';
       const keys = Object.keys(chats);
       if (keys.length === 0) {
-        list.innerHTML = '<div style="text-align:center;color:#708499;padding:40px 20px;">Пока нет чатов.<br>Нажмите ✏️ внизу, чтобы написать по @нику, или QR вверху.</div>';
+        list.innerHTML = '<div style="text-align:center;color:#708499;padding:40px 20px;">Пока нет чатов.<br>Нажмите ✏️ внизу или QR вверху.</div>';
         return;
       }
       keys.forEach(u => {
         const c = chats[u], last = c.msgs[c.msgs.length - 1];
         const preview = !last ? 'Нет сообщений' : (last.kind === 'text' ? last.content : (last.kind === 'audio' ? '🎤 Голосовое' : '📎 Файл / медиа'));
-        const item = document.createElement('div');
-        item.className = 'chat-item';
+        const item = document.createElement('div'); item.className = 'chat-item';
         const avaHtml = c.ava ? `<img src="${c.ava}" />` : c.name.slice(0, 1).toUpperCase();
         item.innerHTML = `<div class="avatar">${avaHtml}</div><div class="chat-meta"><div class="chat-row1"><div class="chat-name">${c.name}</div><div class="chat-time">${last ? last.time : ''}</div></div><div class="chat-row1"><div class="chat-last">${preview}</div>${c.unread ? `<span class="badge">${c.unread}</span>` : ''}</div></div>`;
         item.onclick = () => openDialog(u, c.name);
@@ -404,31 +396,24 @@
     }
 
     function openDialog(user, name) {
-      ensureChat(user, name);
-      activePeer = user;
-      chats[user].unread = 0;
-      saveState(); renderChatList();
+      ensureChat(user, name); activePeer = user; chats[user].unread = 0; saveState(); renderChatList();
       setAvaHTML(document.getElementById('peerAvatar'), chats[user].name, chats[user].ava);
       document.getElementById('peerTitle').textContent = chats[user].name;
       document.getElementById('peerSub').textContent = '@' + user;
-      const box = document.getElementById('msgs');
-      box.innerHTML = '';
+      const box = document.getElementById('msgs'); box.innerHTML = '';
       chats[user].msgs.forEach(m => appendBubble(m));
       showScreen('dialogScreen');
       if (mqtt) mqtt.pub(PREFIX + user, JSON.stringify({ sys: 'sync_req', fromUser: profile.user, fromName: profile.name, fromAva: profile.ava || '' }), false);
     }
 
     document.getElementById('btnBack').onclick = () => { activePeer = null; showScreen('listScreen'); renderChatList(); };
-
     document.getElementById('btnSmsAlert').onclick = () => {
       const link = location.origin + location.pathname + '?u=' + profile.user;
-      const smsText = encodeURIComponent(`Привет! Я написал тебе в мессенджере, зайди в чат: ${link}`);
-      location.href = `sms:?&body=${smsText}`;
+      location.href = `sms:?&body=${encodeURIComponent('Привет! Я написал тебе в мессенджере: ' + link)}`;
     };
 
     function appendBubble(m) {
-      const box = document.getElementById('msgs'), div = document.createElement('div');
-      div.className = 'm ' + m.who;
+      const box = document.getElementById('msgs'), div = document.createElement('div'); div.className = 'm ' + m.who;
       if (m.kind === 'text') { const t = document.createElement('div'); t.textContent = m.content; div.appendChild(t); }
       else if (m.kind === 'image') { const img = document.createElement('img'); img.src = m.content; div.appendChild(img); }
       else if (m.kind === 'video') { const vid = document.createElement('video'); vid.src = m.content; vid.controls = true; vid.playsInline = true; div.appendChild(vid); }
@@ -442,9 +427,7 @@
       if (!mqtt) return;
       const wireObj = { msgId: localObj.msgId, fromUser: profile.user, fromName: profile.name, fromAva: profile.ava || '', kind: localObj.kind, content: localObj.content, fileName: localObj.fileName, time: localObj.time };
       const str = JSON.stringify(wireObj), id = localObj.msgId, tot = Math.ceil(str.length / CHUNK_SIZE);
-      for (let i = 0; i < tot; i++) {
-        mqtt.pub(PREFIX + targetUser, JSON.stringify({ id, i, total: tot, part: str.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE) }), retainFlag && tot === 1);
-      }
+      for (let i = 0; i < tot; i++) mqtt.pub(PREFIX + targetUser, JSON.stringify({ id, i, total: tot, part: str.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE) }), retainFlag && tot === 1);
     }
 
     function sendToPeer(kind, content, fileName) {
@@ -452,24 +435,13 @@
       const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const msgId = profile.user + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
       const localObj = { msgId, who: 'me', kind, content, fileName, time };
-      chats[activePeer].msgs.push(localObj);
-      saveState(); appendBubble(localObj);
+      chats[activePeer].msgs.push(localObj); saveState(); appendBubble(localObj);
       transmitWire(activePeer, localObj, true);
     }
 
     const txtInput = document.getElementById('txt'), btnSend = document.getElementById('btnSend'), btnVoice = document.getElementById('btnVoice');
-    txtInput.oninput = () => {
-      const has = txtInput.value.trim().length > 0;
-      btnSend.style.display = has ? 'flex' : 'none';
-      btnVoice.style.display = has ? 'none' : 'flex';
-    };
-
-    function sendText() {
-      const text = txtInput.value.trim();
-      if (!text) return;
-      sendToPeer('text', text);
-      txtInput.value = ''; txtInput.oninput();
-    }
+    txtInput.oninput = () => { const has = txtInput.value.trim().length > 0; btnSend.style.display = has ? 'flex' : 'none'; btnVoice.style.display = has ? 'none' : 'flex'; };
+    function sendText() { const text = txtInput.value.trim(); if (!text) return; sendToPeer('text', text); txtInput.value = ''; txtInput.oninput(); }
     btnSend.onclick = sendText;
     txtInput.onkeydown = e => { if (e.key === 'Enter') sendText(); };
 
@@ -484,7 +456,6 @@
       };
       r.readAsDataURL(f); e.target.value = '';
     };
-
     btnVoice.onclick = async () => {
       if (!isRecording) {
         try {
@@ -500,7 +471,7 @@
             r.readAsDataURL(new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/mp4' }));
           };
           mediaRecorder.start(); isRecording = true; btnVoice.classList.add('rec'); btnVoice.textContent = '⏹';
-        } catch (err) { alert('Разрешите микрофон в настройках браузера: ' + err.message); }
+        } catch (err) { alert('Разрешите микрофон в настройках: ' + err.message); }
       } else {
         mediaRecorder.stop(); isRecording = false; btnVoice.classList.remove('rec'); btnVoice.textContent = '🎤';
       }
@@ -512,217 +483,36 @@
     document.getElementById('btnEditProfile').onclick = () => {
       tempAva = profile.ava || '';
       const avaHtml = tempAva ? `<img src="${tempAva}" />` : profile.name.slice(0, 1).toUpperCase();
-      mBox.innerHTML = `<h3 style="margin:0 0 10px;">Мой профиль</h3>
-        <div class="ava-pick" id="editAvaBox">${avaHtml}</div>
-        <input type="file" id="editAvaInp" accept="image/*" style="display:none" />
-        <div class="sub">Нажмите на фото, чтобы сменить аватарку</div>
-        <div class="label" style="text-align:left;">Имя:</div>
-        <input type="text" id="editNameInp" value="${profile.name}" />
-        <div class="label" style="text-align:left;">Ваш @ник (латиницей):</div>
-        <input type="text" id="editUserInp" value="${profile.user}" />
-        <button id="saveEditBtn" class="btn">Сохранить изменения</button>`;
+      mBox.innerHTML = `<h3 style="margin:0 0 10px;">Мой профиль</h3><div class="ava-pick" id="editAvaBox">${avaHtml}</div><input type="file" id="editAvaInp" accept="image/*" style="display:none" /><div class="sub">Нажмите на фото, чтобы сменить аватарку</div><div class="label" style="text-align:left;">Имя:</div><input type="text" id="editNameInp" value="${profile.name}" /><div class="label" style="text-align:left;">Ваш @ник:</div><input type="text" id="editUserInp" value="${profile.user}" /><button id="saveEditBtn" class="btn">Сохранить</button>`;
       modal.style.display = 'flex';
       document.getElementById('editAvaBox').onclick = () => document.getElementById('editAvaInp').click();
       document.getElementById('editAvaInp').onchange = e => {
-        if (e.target.files[0]) compressAvatar(e.target.files[0], url => {
-          tempAva = url;
-          document.getElementById('editAvaBox').innerHTML = `<img src="${url}" />`;
-        });
+        if (e.target.files[0]) compressAvatar(e.target.files[0], url => { tempAva = url; document.getElementById('editAvaBox').innerHTML = `<img src="${url}" />`; });
       };
       document.getElementById('saveEditBtn').onclick = () => {
-        const newName = document.getElementById('editNameInp').value.trim();
-        const newUser = cleanUser(document.getElementById('editUserInp').value);
-        if (!newName || newUser.length < 3) return alert('Имя и ник должны быть не короче 3 символов');
-        const changedUser = newUser !== profile.user;
-        profile = { name: newName, user: newUser, ava: tempAva };
-        saveState();
-        modal.style.display = 'none';
-        if (changedUser) location.reload();
+        const newName = document.getElementById('editNameInp').value.trim(), newUser = cleanUser(document.getElementById('editUserInp').value);
+        if (!newName || newUser.length < 3) return alert('Минимум 3 символа');
+        const changed = newUser !== profile.user;
+        profile = { name: newName, user: newUser, ava: tempAva }; saveState(); modal.style.display = 'none';
+        if (changed) location.reload();
         else { setAvaHTML(document.getElementById('myAvatar'), profile.name, profile.ava); document.getElementById('myTitle').textContent = profile.name + ' (@' + profile.user + ')'; }
       };
     };
 
     document.getElementById('btnMyQR').onclick = () => {
       const link = location.origin + location.pathname + '?u=' + profile.user;
-      mBox.innerHTML = `<h3 style="margin:0 0 6px;">Мой QR: @${profile.user}</h3><div class="sub">Покажите другу, чтобы он сразу открыл чат с вами</div><canvas id="myQrC"></canvas><button id="copyMyLnk" class="btn">Копировать мою ссылку</button>`;
-      modal.style.display = 'flex';
-      FastQR.draw(document.getElementById('myQrC'), link);
-      document.getElementById('copyMyLnk').onclick = async () => {
-    function renderChatList() {
-      const list = document.getElementById('chatList');
-      list.innerHTML = '';
-      const keys = Object.keys(chats);
-      if (keys.length === 0) {
-        list.innerHTML = '<div style="text-align:center;color:#708499;padding:40px 20px;">Пока нет чатов.<br>Нажмите ✏️ внизу, чтобы написать по @нику, или QR вверху.</div>';
-        return;
-      }
-      keys.forEach(u => {
-        const c = chats[u], last = c.msgs[c.msgs.length - 1];
-        const preview = !last ? 'Нет сообщений' : (last.kind === 'text' ? last.content : (last.kind === 'audio' ? '🎤 Голосовое' : '📎 Файл / медиа'));
-        const item = document.createElement('div');
-        item.className = 'chat-item';
-        const avaHtml = c.ava ? `<img src="${c.ava}" />` : c.name.slice(0, 1).toUpperCase();
-        item.innerHTML = `<div class="avatar">${avaHtml}</div><div class="chat-meta"><div class="chat-row1"><div class="chat-name">${c.name}</div><div class="chat-time">${last ? last.time : ''}</div></div><div class="chat-row1"><div class="chat-last">${preview}</div>${c.unread ? `<span class="badge">${c.unread}</span>` : ''}</div></div>`;
-        item.onclick = () => openDialog(u, c.name);
-        list.appendChild(item);
-      });
-    }
-
-    function openDialog(user, name) {
-      ensureChat(user, name);
-      activePeer = user;
-      chats[user].unread = 0;
-      saveState(); renderChatList();
-      setAvaHTML(document.getElementById('peerAvatar'), chats[user].name, chats[user].ava);
-      document.getElementById('peerTitle').textContent = chats[user].name;
-      document.getElementById('peerSub').textContent = '@' + user;
-      const box = document.getElementById('msgs');
-      box.innerHTML = '';
-      chats[user].msgs.forEach(m => appendBubble(m));
-      showScreen('dialogScreen');
-      if (mqtt) mqtt.pub(PREFIX + user, JSON.stringify({ sys: 'sync_req', fromUser: profile.user, fromName: profile.name, fromAva: profile.ava || '' }), false);
-    }
-
-    document.getElementById('btnBack').onclick = () => { activePeer = null; showScreen('listScreen'); renderChatList(); };
-
-    document.getElementById('btnSmsAlert').onclick = () => {
-      const link = location.origin + location.pathname + '?u=' + profile.user;
-      const smsText = encodeURIComponent(`Привет! Я написал тебе в мессенджере, зайди в чат: ${link}`);
-      location.href = `sms:?&body=${smsText}`;
-    };
-    function appendBubble(m) {
-      const box = document.getElementById('msgs'), div = document.createElement('div');
-      div.className = 'm ' + m.who;
-      if (m.kind === 'text') { const t = document.createElement('div'); t.textContent = m.content; div.appendChild(t); }
-      else if (m.kind === 'image') { const img = document.createElement('img'); img.src = m.content; div.appendChild(img); }
-      else if (m.kind === 'video') { const vid = document.createElement('video'); vid.src = m.content; vid.controls = true; vid.playsInline = true; div.appendChild(vid); }
-      else if (m.kind === 'audio') { const aud = document.createElement('audio'); aud.src = m.content; aud.controls = true; div.appendChild(aud); }
-      else { const a = document.createElement('a'); a.href = m.content; a.download = m.fileName || 'file'; a.textContent = '📄 Скачать: ' + (m.fileName || 'документ'); a.style.color = '#6ab2f2'; div.appendChild(a); }
-      const tm = document.createElement('div'); tm.className = 'time'; tm.textContent = m.time; div.appendChild(tm);
-      box.appendChild(div); box.scrollTop = box.scrollHeight;
-    }
-
-    function transmitWire(targetUser, localObj, retainFlag) {
-      if (!mqtt) return;
-      const wireObj = { msgId: localObj.msgId, fromUser: profile.user, fromName: profile.name, fromAva: profile.ava || '', kind: localObj.kind, content: localObj.content, fileName: localObj.fileName, time: localObj.time };
-      const str = JSON.stringify(wireObj), id = localObj.msgId, tot = Math.ceil(str.length / CHUNK_SIZE);
-      for (let i = 0; i < tot; i++) {
-        mqtt.pub(PREFIX + targetUser, JSON.stringify({ id, i, total: tot, part: str.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE) }), retainFlag && tot === 1);
-      }
-    }
-
-    function sendToPeer(kind, content, fileName) {
-      if (!activePeer || !mqtt) return;
-      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const msgId = profile.user + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-      const localObj = { msgId, who: 'me', kind, content, fileName, time };
-      chats[activePeer].msgs.push(localObj);
-      saveState(); appendBubble(localObj);
-      transmitWire(activePeer, localObj, true);
-    }
-
-    const txtInput = document.getElementById('txt'), btnSend = document.getElementById('btnSend'), btnVoice = document.getElementById('btnVoice');
-    txtInput.oninput = () => {
-      const has = txtInput.value.trim().length > 0;
-      btnSend.style.display = has ? 'flex' : 'none';
-      btnVoice.style.display = has ? 'none' : 'flex';
-    };
-
-    function sendText() {
-      const text = txtInput.value.trim();
-      if (!text) return;
-      sendToPeer('text', text);
-      txtInput.value = ''; txtInput.oninput();
-    }
-    btnSend.onclick = sendText;
-    txtInput.onkeydown = e => { if (e.key === 'Enter') sendText(); };
-
-    document.getElementById('btnFile').onclick = () => document.getElementById('fileInput').click();
-    document.getElementById('fileInput').onchange = e => {
-      const f = e.target.files[0]; if (!f) return;
-      if (f.size > 10 * 1024 * 1024) return alert('Файл должен быть до 10 МБ');
-      const r = new FileReader();
-      r.onload = () => {
-        const kind = f.type.startsWith('image/') ? 'image' : f.type.startsWith('video/') ? 'video' : f.type.startsWith('audio/') ? 'audio' : 'file';
-        sendToPeer(kind, r.result, f.name);
-      };
-      r.readAsDataURL(f); e.target.value = '';
-    };
-
-    btnVoice.onclick = async () => {
-      if (!isRecording) {
-        try {
-          const st = await navigator.mediaDevices.getUserMedia({ audio: true });
-          const mime = MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
-          mediaRecorder = mime ? new MediaRecorder(st, { mimeType: mime }) : new MediaRecorder(st);
-          audioChunks = new Array();
-          mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
-          mediaRecorder.onstop = () => {
-            st.getTracks().forEach(t => t.stop());
-            const r = new FileReader();
-            r.onload = () => sendToPeer('audio', r.result);
-            r.readAsDataURL(new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/mp4' }));
-          };
-          mediaRecorder.start(); isRecording = true; btnVoice.classList.add('rec'); btnVoice.textContent = '⏹';
-        } catch (err) { alert('Разрешите микрофон в настройках браузера: ' + err.message); }
-      } else {
-        mediaRecorder.stop(); isRecording = false; btnVoice.classList.remove('rec'); btnVoice.textContent = '🎤';
-      }
-    };
-    const modal = document.getElementById('modal'), mBox = document.getElementById('modalContent');
-    modal.onclick = e => { if (e.target === modal) modal.style.display = 'none'; };
-
-    document.getElementById('btnEditProfile').onclick = () => {
-      tempAva = profile.ava || '';
-      const avaHtml = tempAva ? `<img src="${tempAva}" />` : profile.name.slice(0, 1).toUpperCase();
-      mBox.innerHTML = `<h3 style="margin:0 0 10px;">Мой профиль</h3>
-        <div class="ava-pick" id="editAvaBox">${avaHtml}</div>
-        <input type="file" id="editAvaInp" accept="image/*" style="display:none" />
-        <div class="sub">Нажмите на фото, чтобы сменить аватарку</div>
-        <div class="label" style="text-align:left;">Имя:</div>
-        <input type="text" id="editNameInp" value="${profile.name}" />
-        <div class="label" style="text-align:left;">Ваш @ник (латиницей):</div>
-        <input type="text" id="editUserInp" value="${profile.user}" />
-        <button id="saveEditBtn" class="btn">Сохранить изменения</button>`;
-      modal.style.display = 'flex';
-      document.getElementById('editAvaBox').onclick = () => document.getElementById('editAvaInp').click();
-      document.getElementById('editAvaInp').onchange = e => {
-        if (e.target.files[0]) compressAvatar(e.target.files[0], url => {
-          tempAva = url;
-          document.getElementById('editAvaBox').innerHTML = `<img src="${url}" />`;
-        });
-      };
-      document.getElementById('saveEditBtn').onclick = () => {
-        const newName = document.getElementById('editNameInp').value.trim();
-        const newUser = cleanUser(document.getElementById('editUserInp').value);
-        if (!newName || newUser.length < 3) return alert('Имя и ник должны быть не короче 3 символов');
-        const changedUser = newUser !== profile.user;
-        profile = { name: newName, user: newUser, ava: tempAva };
-        saveState();
-        modal.style.display = 'none';
-        if (changedUser) location.reload();
-        else { setAvaHTML(document.getElementById('myAvatar'), profile.name, profile.ava); document.getElementById('myTitle').textContent = profile.name + ' (@' + profile.user + ')'; }
-      };
-    };
-
-    document.getElementById('btnMyQR').onclick = () => {
-      const link = location.origin + location.pathname + '?u=' + profile.user;
-      mBox.innerHTML = `<h3 style="margin:0 0 6px;">Мой QR: @${profile.user}</h3><div class="sub">Покажите другу, чтобы он сразу открыл чат с вами</div><canvas id="myQrC"></canvas><button id="copyMyLnk" class="btn">Копировать мою ссылку</button>`;
-      modal.style.display = 'flex';
-      FastQR.draw(document.getElementById('myQrC'), link);
-      document.getElementById('copyMyLnk').onclick = async () => {
-        try { await navigator.clipboard.writeText(link); alert('Ссылка скопирована!'); } catch { alert(link); }
-      };
+      mBox.innerHTML = `<h3 style="margin:0 0 6px;">Мой QR: @${profile.user}</h3><canvas id="myQrC"></canvas><button id="copyMyLnk" class="btn">Копировать ссылку</button>`;
+      modal.style.display = 'flex'; FastQR.draw(document.getElementById('myQrC'), link);
+      document.getElementById('copyMyLnk').onclick = async () => { try { await navigator.clipboard.writeText(link); alert('Скопировано!'); } catch { alert(link); } };
     };
 
     document.getElementById('btnNewChat').onclick = () => {
-      mBox.innerHTML = `<h3 style="margin:0 0 10px;">Написать пользователю</h3><input type="text" id="findUserInp" placeholder="Введите @ник собеседника..." /><button id="goChatBtn" class="btn">Открыть диалог</button>`;
+      mBox.innerHTML = `<h3 style="margin:0 0 10px;">Написать пользователю</h3><input type="text" id="findUserInp" placeholder="@ник собеседника..." /><button id="goChatBtn" class="btn">Открыть диалог</button>`;
       modal.style.display = 'flex';
       document.getElementById('goChatBtn').onclick = () => {
         const target = cleanUser(document.getElementById('findUserInp').value);
-        if (!target || target === profile.user) return alert('Введите корректный @ник собеседника');
-        modal.style.display = 'none';
-        openDialog(target, '@' + target);
+        if (!target || target === profile.user) return alert('Введите корректный @ник');
+        modal.style.display = 'none'; openDialog(target, '@' + target);
       };
     };
 
