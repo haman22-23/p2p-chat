@@ -2,85 +2,97 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>P2P Мессенджер</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Мессенджер</title>
   <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { margin: 0; background: #0b1120; color: #f8fafc; padding: 12px; display: flex; justify-content: center; }
-    .box { width: 100%; max-width: 480px; background: #1e293b; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; height: 95vh; max-height: 760px; }
-    h2 { margin: 0 0 8px; font-size: 19px; text-align: center; color: #38bdf8; }
-    .status { text-align: center; font-size: 13px; padding: 7px; border-radius: 8px; background: #334155; margin-bottom: 10px; }
-    .status.ok { background: #14532d; color: #86efac; }
-    .card { background: #0f172a; padding: 12px; border-radius: 12px; margin-bottom: 10px; }
-    .label { font-size: 12px; color: #94a3b8; margin-bottom: 6px; }
-    input[type="text"] { width: 100%; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 8px; padding: 10px; font-size: 15px; }
-    button { width: 100%; padding: 11px; border: none; border-radius: 10px; background: #0284c7; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 8px; }
-    button.green { background: #16a34a; }
-    button.gray { background: #475569; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #0b141a; color: #e9edef; display: flex; justify-content: center; height: 100dvh; overflow: hidden; }
+    .app { width: 100%; max-width: 500px; background: #111b21; display: flex; flex-direction: column; height: 100%; position: relative; }
+    .header { background: #202c33; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #2a3942; }
+    .header-info { display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 38px; height: 38px; border-radius: 50%; background: #00a884; color: #111b21; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .title { font-weight: 600; font-size: 16px; }
+    .sub { font-size: 12px; color: #8696a0; }
+    .sub.online { color: #00a884; font-weight: 600; }
+    #setup { padding: 16px; overflow-y: auto; flex: 1; }
+    .card { background: #202c33; padding: 14px; border-radius: 12px; margin-bottom: 12px; }
+    .label { font-size: 12px; color: #8696a0; margin-bottom: 6px; }
+    input[type="text"] { width: 100%; background: #2a3942; color: #e9edef; border: none; border-radius: 8px; padding: 11px 12px; font-size: 15px; outline: none; }
+    button { width: 100%; padding: 12px; border: none; border-radius: 10px; background: #00a884; color: #111b21; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+    button:active { opacity: 0.85; }
+    button.sec { background: #2a3942; color: #e9edef; }
     .btn-row { display: flex; gap: 8px; }
     #qrBox { display: none; flex-direction: column; align-items: center; margin: 12px 0; background: #fff; padding: 12px; border-radius: 12px; }
-    #qrBox canvas { width: 200px; height: 200px; display: block; }
-    .room-num { color: #0f172a; font-size: 22px; font-weight: 800; letter-spacing: 3px; margin-top: 8px; }
-    #setup { overflow-y: auto; }
-    #chat { display: none; flex-direction: column; flex: 1; overflow: hidden; }
-    .msgs { flex: 1; overflow-y: auto; background: #0f172a; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
-    .m { max-width: 82%; padding: 8px 12px; border-radius: 12px; font-size: 14px; word-break: break-word; }
-    .m.me { align-self: flex-end; background: #0284c7; }
-    .m.peer { align-self: flex-start; background: #334155; }
-    .m .sender { font-size: 11px; font-weight: 700; opacity: 0.85; margin-bottom: 4px; color: #bae6fd; }
-    .m.peer .sender { color: #fde047; }
+    #qrBox canvas { width: 190px; height: 190px; display: block; }
+    .room-num { color: #111b21; font-size: 22px; font-weight: 800; letter-spacing: 3px; margin-top: 6px; }
+    #chat { display: none; flex-direction: column; flex: 1; overflow: hidden; background: #0b141a; }
+    .msgs { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .m { max-width: 80%; padding: 7px 11px; border-radius: 10px; font-size: 15px; line-height: 1.35; word-break: break-word; position: relative; }
+    .m.me { align-self: flex-end; background: #005c4b; border-top-right-radius: 2px; }
+    .m.peer { align-self: flex-start; background: #202c33; border-top-left-radius: 2px; }
+    .m .sender { font-size: 12px; font-weight: 700; color: #53bdeb; margin-bottom: 3px; }
+    .m.me .sender { display: none; }
+    .m .time { font-size: 10px; color: #8696a0; text-align: right; margin-top: 3px; }
     .m img, .m video { max-width: 100%; border-radius: 8px; margin-top: 4px; display: block; }
     .m audio { max-width: 220px; height: 36px; margin-top: 4px; }
-    .controls { display: flex; gap: 6px; align-items: center; }
-    .controls input { flex: 1; }
-    .icon-btn { width: 42px; height: 42px; padding: 0; margin: 0; font-size: 18px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .rec { background: #dc2626 !important; }
+    .sys { align-self: center; background: #182229; color: #8696a0; font-size: 12px; padding: 4px 12px; border-radius: 8px; }
+    .bar { background: #202c33; padding: 8px 10px; display: flex; gap: 8px; align-items: center; }
+    .bar input { flex: 1; border-radius: 20px; padding: 10px 15px; }
+    .round-btn { width: 42px; height: 42px; border-radius: 50%; padding: 0; margin: 0; font-size: 18px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .rec { background: #ea0038 !important; color: #fff !important; }
   </style>
 </head>
 <body>
-  <div class="box">
-    <h2>⚡ P2P Мессенджер</h2>
-    <div id="status" class="status">Готов к работе</div>
+  <div class="app">
+    <div class="header">
+      <div class="header-info">
+        <div class="avatar" id="chatAvatar">💬</div>
+        <div>
+          <div class="title" id="chatTitle">Личный чат</div>
+          <div class="sub" id="status">Не в сети</div>
+        </div>
+      </div>
+      <button id="btnLeave" class="sec" style="width:auto;margin:0;padding:6px 10px;font-size:12px;display:none;">Выйти</button>
+    </div>
 
     <div id="setup">
       <div class="card">
-        <div class="label">Ваше имя в чате:</div>
-        <input type="text" id="userName" placeholder="Например: Алексей" />
+        <div class="label">Ваше имя (увидит собеседник):</div>
+        <input type="text" id="userName" placeholder="Введите имя..." />
       </div>
 
       <div class="card">
-        <div class="label">Вариант 1. Создать новую комнату:</div>
+        <div class="label">Создать новую комнату:</div>
         <button id="btnCreate">Создать комнату и QR-код</button>
         <div id="qrBox">
           <canvas id="qrCanvas"></canvas>
           <div class="room-num" id="roomCodeText"></div>
         </div>
         <div class="btn-row" id="shareRow" style="display:none;">
-          <button id="btnCopy" class="green">Копировать ссылку</button>
-          <button id="btnShare" class="gray">Поделиться ↗</button>
+          <button id="btnCopy" class="sec">Копировать ссылку</button>
+          <button id="btnShare">Поделиться ↗</button>
         </div>
       </div>
 
       <div class="card">
-        <div class="label">Вариант 2. Войти по коду комнаты (4 цифры):</div>
-        <input type="text" id="joinCode" placeholder="Введите 4 цифры, например 4821" maxlength="6" />
-        <button id="btnJoin" class="green">Войти в комнату</button>
+        <div class="label">Войти по 4-значному коду:</div>
+        <input type="text" id="joinCode" placeholder="Например: 4821" maxlength="6" inputmode="numeric" />
+        <button id="btnJoin">Войти в чат</button>
       </div>
     </div>
 
     <div id="chat">
       <div class="msgs" id="msgs"></div>
-      <div class="controls">
+      <div class="bar">
         <input type="file" id="fileInput" accept="image/*,video/*,audio/*,*/*" style="display:none" />
-        <button id="btnFile" class="icon-btn gray">📎</button>
-        <button id="btnVoice" class="icon-btn gray">🎤</button>
-        <input type="text" id="txt" placeholder="Сообщение..." />
-        <button id="btnSend" class="icon-btn">➤</button>
+        <button id="btnFile" class="round-btn sec">📎</button>
+        <input type="text" id="txt" placeholder="Сообщение" />
+        <button id="btnVoice" class="round-btn sec">🎤</button>
+        <button id="btnSend" class="round-btn" style="display:none;">➤</button>
       </div>
     </div>
   </div>
   <script>
-    // Генератор крупного QR-кода (Версия 3, 29x29 квадратиков - читается любой камерой за 0.2 сек)
     const FastQR = (() => {
       const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
       let x = 1;
@@ -150,9 +162,7 @@
         const fc1 = Array.of(Array.of(8,0),Array.of(8,1),Array.of(8,2),Array.of(8,3),Array.of(8,4),Array.of(8,5),Array.of(8,7),Array.of(8,8),Array.of(7,8),Array.of(5,8),Array.of(4,8),Array.of(3,8),Array.of(2,8),Array.of(1,8),Array.of(0,8));
         const fc2 = Array.of(Array.of(sz-1,8),Array.of(sz-2,8),Array.of(sz-3,8),Array.of(sz-4,8),Array.of(sz-5,8),Array.of(sz-6,8),Array.of(sz-7,8),Array.of(8,sz-8),Array.of(8,sz-7),Array.of(8,sz-6),Array.of(8,sz-5),Array.of(8,sz-4),Array.of(8,sz-3),Array.of(8,sz-2),Array.of(8,sz-1));
         for (let i = 0; i < 15; i++) { mat[fc1[i][0]][fc1[i][1]] = fmt[i]; mat[fc2[i][0]][fc2[i][1]] = fmt[i]; }
-
-        const sc = 7;
-        canvas.width = canvas.height = (sz + 4) * sc;
+        const sc = 7; canvas.width = canvas.height = (sz + 4) * sc;
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.fillStyle = '#000';
@@ -160,9 +170,52 @@
       }
       return { draw };
     })();
-    let ws, currentRoom = '', shortLink = '', mediaRecorder, audioChunks = new Array(), isRecording = false, incomingBuffers = {};
+
+    // Мини-клиент MQTT 3.1.1 поверх WebSocket для надёжной пересылки между телефонами
+    class MiniMQTT {
+      constructor(url) { this.url = url; this.ws = null; this.onMsg = null; this.onReady = null; }
+      encStr(s) { const b = new TextEncoder().encode(s); return Uint8Array.of(b.length >> 8, b.length & 255, ...b); }
+      encLen(n) { const a = new Array(); do { let d = n % 128; n = Math.floor(n / 128); if (n > 0) d |= 128; a.push(d); } while (n > 0); return Uint8Array.from(a); }
+      connect(cid) {
+        this.ws = new WebSocket(this.url, 'mqtt');
+        this.ws.binaryType = 'arraybuffer';
+        this.ws.onopen = () => {
+          const vh = Uint8Array.of(0,4,77,81,84,84,4,2,0,60), pl = this.encStr(cid);
+          const body = new Uint8Array(vh.length + pl.length); body.set(vh); body.set(pl, vh.length);
+          const len = this.encLen(body.length), pkt = new Uint8Array(1 + len.length + body.length);
+          pkt[0] = 0x10; pkt.set(len, 1); pkt.set(body, 1 + len.length);
+          this.ws.send(pkt);
+        };
+        this.ws.onmessage = e => {
+          const buf = new Uint8Array(e.data);
+          if (buf[0] === 0x20 && this.onReady) this.onReady();
+          if ((buf[0] & 0xf0) === 0x30 && this.onMsg) {
+            let idx = 1, mult = 1, rem = 0, b;
+            do { b = buf[idx++]; rem += (b & 127) * mult; mult *= 128; } while (b & 128);
+            const tLen = (buf[idx] << 8) | buf[idx + 1]; idx += 2 + tLen;
+            this.onMsg(new TextDecoder().decode(buf.slice(idx)));
+          }
+        };
+      }
+      sub(topic) {
+        const tp = this.encStr(topic), body = new Uint8Array(2 + tp.length + 1);
+        body[0] = 0; body[1] = 1; body.set(tp, 2); body[body.length - 1] = 0;
+        const len = this.encLen(body.length), pkt = new Uint8Array(1 + len.length + body.length);
+        pkt[0] = 0x82; pkt.set(len, 1); pkt.set(body, 1 + len.length);
+        this.ws.send(pkt);
+      }
+      pub(topic, text) {
+        if (!this.ws || this.ws.readyState !== 1) return;
+        const tp = this.encStr(topic), pl = new TextEncoder().encode(text);
+        const body = new Uint8Array(tp.length + pl.length); body.set(tp); body.set(pl, tp.length);
+        const len = this.encLen(body.length), pkt = new Uint8Array(1 + len.length + body.length);
+        pkt[0] = 0x30; pkt.set(len, 1); pkt.set(body, 1 + len.length);
+        this.ws.send(pkt);
+      }
+    }
+    let mqtt, topic = '', currentRoom = '', shortLink = '', mediaRecorder, audioChunks = new Array(), isRecording = false, incomingBuffers = {};
     const myId = 'u_' + Math.random().toString(36).slice(2, 9);
-    const CHUNK_SIZE = 16384;
+    const CHUNK_SIZE = 12000;
 
     const nameInput = document.getElementById('userName');
     nameInput.value = localStorage.getItem('p2p_name') || 'Участник ' + Math.floor(Math.random() * 90 + 10);
@@ -171,40 +224,55 @@
 
     function setStatus(text, ok) {
       const el = document.getElementById('status');
-      el.textContent = text; el.classList.toggle('ok', !!ok);
+      el.textContent = text; el.classList.toggle('online', !!ok);
+    }
+
+    function beep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator(); const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.frequency.value = 660; gain.gain.value = 0.08;
+        osc.start(); osc.stop(ctx.currentTime + 0.12);
+      } catch {}
     }
 
     function enterRoom(roomCode, isCreator) {
       getName();
       currentRoom = roomCode.trim();
+      topic = 'haman_chat_room_' + currentRoom;
       shortLink = location.origin + location.pathname + '?r=' + currentRoom;
-      setStatus('Подключение к комнате ' + currentRoom + '...');
+      setStatus('Подключение...');
 
-      ws = new WebSocket('wss://ws.ifelse.io');
-      ws.onopen = () => {
-        ws.send(JSON.stringify({ room: currentRoom, from: myId, sys: 'join', sender: getName() }));
+      mqtt = new MiniMQTT('wss://broker.emqx.io:8084/mqtt');
+      mqtt.onReady = () => {
+        mqtt.sub(topic);
+        mqtt.pub(topic, JSON.stringify({ from: myId, sys: 'join', sender: getName() }));
+        document.getElementById('btnLeave').style.display = 'block';
         if (isCreator) {
           FastQR.draw(document.getElementById('qrCanvas'), shortLink);
           document.getElementById('roomCodeText').textContent = 'Код: ' + currentRoom;
           document.getElementById('qrBox').style.display = 'flex';
           document.getElementById('shareRow').style.display = 'flex';
-          setStatus('Комната ' + currentRoom + ' готова! Ждём собеседника...', true);
+          setStatus('Ожидание собеседника (код ' + currentRoom + ')...', true);
         } else {
-          document.getElementById('setup').style.display = 'none';
-          document.getElementById('chat').style.display = 'flex';
-          setStatus('В сети • Комната ' + currentRoom + ' ✔', true);
+          openChatUI('Комната ' + currentRoom);
         }
       };
 
-      ws.onmessage = e => {
+      mqtt.onMsg = raw => {
         try {
-          const pkt = JSON.parse(e.data);
-          if (pkt.room !== currentRoom || pkt.from === myId) return;
+          const pkt = JSON.parse(raw);
+          if (pkt.from === myId) return;
           if (pkt.sys === 'join') {
-            document.getElementById('setup').style.display = 'none';
-            document.getElementById('chat').style.display = 'flex';
-            setStatus('В сети • Комната ' + currentRoom + ' ✔', true);
-            addSystemMsg(pkt.sender + ' вошёл в чат');
+            openChatUI(pkt.sender);
+            addSys(pkt.sender + ' присоединился к чату');
+            mqtt.pub(topic, JSON.stringify({ from: myId, sys: 'here', sender: getName() }));
+            beep();
+            return;
+          }
+          if (pkt.sys === 'here') {
+            openChatUI(pkt.sender);
             return;
           }
           if (!incomingBuffers[pkt.id]) incomingBuffers[pkt.id] = new Array(pkt.total);
@@ -212,46 +280,50 @@
           if (!incomingBuffers[pkt.id].includes(undefined)) {
             const full = incomingBuffers[pkt.id].join(''); delete incomingBuffers[pkt.id];
             renderMsg(JSON.parse(full), 'peer');
+            beep();
           }
         } catch {}
       };
 
-      ws.onclose = () => setStatus('Соединение закрыто (обновите страницу)');
+      mqtt.connect('cli_' + myId);
     }
 
-    document.getElementById('btnCreate').onclick = () => {
-      const code = String(Math.floor(1000 + Math.random() * 9000));
-      enterRoom(code, true);
-    };
+    function openChatUI(peerName) {
+      document.getElementById('setup').style.display = 'none';
+      document.getElementById('chat').style.display = 'flex';
+      document.getElementById('chatTitle').textContent = peerName;
+      document.getElementById('chatAvatar').textContent = peerName.slice(0, 1).toUpperCase();
+      setStatus('в сети', true);
+    }
 
+    document.getElementById('btnCreate').onclick = () => enterRoom(String(Math.floor(1000 + Math.random() * 9000)), true);
     document.getElementById('btnJoin').onclick = () => {
-      const code = document.getElementById('joinCode').value.trim();
-      if (!code) return setStatus('Введите 4 цифры комнаты!');
-      enterRoom(code, false);
+      const c = document.getElementById('joinCode').value.trim();
+      if (!c) return setStatus('Введите 4 цифры!');
+      enterRoom(c, false);
     };
+    document.getElementById('btnLeave').onclick = () => location.href = location.origin + location.pathname;
 
     document.getElementById('btnCopy').onclick = async () => {
-      try { await navigator.clipboard.writeText(shortLink); setStatus('Короткая ссылка скопирована!'); }
+      try { await navigator.clipboard.writeText(shortLink); setStatus('Ссылка скопирована!', true); }
       catch { alert(shortLink); }
     };
-
     document.getElementById('btnShare').onclick = async () => {
-      if (navigator.share) navigator.share({ title: 'Вход в чат', text: 'Заходи в комнату ' + currentRoom, url: shortLink });
-      else { await navigator.clipboard.writeText(shortLink); setStatus('Ссылка скопирована!'); }
+      if (navigator.share) navigator.share({ title: 'Чат', text: 'Заходи в чат, код ' + currentRoom, url: shortLink });
+      else { await navigator.clipboard.writeText(shortLink); setStatus('Ссылка скопирована!', true); }
     };
 
     function sendPayload(obj) {
-      if (!ws || ws.readyState !== 1) return;
+      if (!mqtt) return;
       const str = JSON.stringify(obj), id = Date.now() + '_' + Math.random().toString(36).slice(2, 6), tot = Math.ceil(str.length / CHUNK_SIZE);
       for (let i = 0; i < tot; i++) {
-        ws.send(JSON.stringify({ room: currentRoom, from: myId, id, i, total: tot, part: str.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE) }));
+        mqtt.pub(topic, JSON.stringify({ from: myId, id, i, total: tot, part: str.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE) }));
       }
     }
 
-    function addSystemMsg(text) {
+    function addSys(t) {
       const box = document.getElementById('msgs'), d = document.createElement('div');
-      d.style.cssText = 'text-align:center;font-size:12px;color:#94a3b8;';
-      d.textContent = text; box.appendChild(d);
+      d.className = 'sys'; d.textContent = t; box.appendChild(d);
     }
 
     function renderMsg(data, who) {
@@ -262,23 +334,35 @@
       else if (data.kind === 'image') { const img = document.createElement('img'); img.src = data.content; div.appendChild(img); }
       else if (data.kind === 'video') { const vid = document.createElement('video'); vid.src = data.content; vid.controls = true; vid.playsInline = true; div.appendChild(vid); }
       else if (data.kind === 'audio') { const aud = document.createElement('audio'); aud.src = data.content; aud.controls = true; div.appendChild(aud); }
-      else { const a = document.createElement('a'); a.href = data.content; a.download = data.fileName || 'file'; a.textContent = '📄 ' + (data.fileName || 'файл'); a.style.color = '#fff'; div.appendChild(a); }
+      else { const a = document.createElement('a'); a.href = data.content; a.download = data.fileName || 'file'; a.textContent = '📄 ' + (data.fileName || 'файл'); a.style.color = '#53bdeb'; div.appendChild(a); }
+      const tm = document.createElement('div'); tm.className = 'time';
+      tm.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      div.appendChild(tm);
       box.appendChild(div); box.scrollTop = box.scrollHeight;
     }
 
+    const txtInput = document.getElementById('txt'), btnSend = document.getElementById('btnSend'), btnVoice = document.getElementById('btnVoice');
+    txtInput.oninput = () => {
+      const has = txtInput.value.trim().length > 0;
+      btnSend.style.display = has ? 'flex' : 'none';
+      btnVoice.style.display = has ? 'none' : 'flex';
+    };
+
     function sendText() {
-      const inp = document.getElementById('txt'), text = inp.value.trim();
+      const text = txtInput.value.trim();
       if (!text) return;
       const msg = { sender: getName(), kind: 'text', content: text };
-      sendPayload(msg); renderMsg(msg, 'me'); inp.value = '';
+      sendPayload(msg); renderMsg(msg, 'me');
+      txtInput.value = ''; txtInput.oninput();
     }
 
-    document.getElementById('btnSend').onclick = sendText;
-    document.getElementById('txt').onkeydown = e => { if (e.key === 'Enter') sendText(); };
+    btnSend.onclick = sendText;
+    txtInput.onkeydown = e => { if (e.key === 'Enter') sendText(); };
+
     document.getElementById('btnFile').onclick = () => document.getElementById('fileInput').click();
     document.getElementById('fileInput').onchange = e => {
       const f = e.target.files[0]; if (!f) return;
-      if (f.size > 10 * 1024 * 1024) return alert('Выберите файл до 10 МБ');
+      if (f.size > 8 * 1024 * 1024) return alert('Выберите фото или видео до 8 МБ');
       const r = new FileReader();
       r.onload = () => {
         const kind = f.type.startsWith('image/') ? 'image' : f.type.startsWith('video/') ? 'video' : f.type.startsWith('audio/') ? 'audio' : 'file';
@@ -288,21 +372,24 @@
       r.readAsDataURL(f); e.target.value = '';
     };
 
-    const btnVoice = document.getElementById('btnVoice');
     btnVoice.onclick = async () => {
       if (!isRecording) {
         try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return alert('Микрофон работает только по HTTPS');
           const st = await navigator.mediaDevices.getUserMedia({ audio: true });
-          mediaRecorder = new MediaRecorder(st); audioChunks = new Array();
-          mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+          const mime = MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+          mediaRecorder = mime ? new MediaRecorder(st, { mimeType: mime }) : new MediaRecorder(st);
+          audioChunks = new Array();
+          mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
           mediaRecorder.onstop = () => {
             st.getTracks().forEach(t => t.stop());
+            const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/mp4' });
             const r = new FileReader();
             r.onload = () => { const msg = { sender: getName(), kind: 'audio', content: r.result }; sendPayload(msg); renderMsg(msg, 'me'); };
-            r.readAsDataURL(new Blob(audioChunks, { type: 'audio/webm' }));
+            r.readAsDataURL(blob);
           };
           mediaRecorder.start(); isRecording = true; btnVoice.classList.add('rec'); btnVoice.textContent = '⏹';
-        } catch (err) { alert('Микрофон недоступен: ' + err.message); }
+        } catch (err) { alert('Разрешите доступ к микрофону в браузере: ' + err.message); }
       } else {
         mediaRecorder.stop(); isRecording = false; btnVoice.classList.remove('rec'); btnVoice.textContent = '🎤';
       }
