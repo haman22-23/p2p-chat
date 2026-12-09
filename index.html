@@ -12,7 +12,7 @@
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
     body { margin: 0; background: #090d13; color: #f1f5f9; display: flex; justify-content: center; height: 100dvh; overflow: hidden; }
     .app { width: 100%; max-width: 500px; background: #121a24; display: flex; flex-direction: column; height: 100%; position: relative; box-shadow: 0 0 40px rgba(0,0,0,0.7); }
-    .top-bar { background: rgba(20, 30, 41, 0.9); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: calc(10px + env(safe-area-inset-top)) 12px 10px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.06); min-height: 60px; z-index: 5; }
+    .top-bar { background: rgba(20, 30, 41, 0.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: calc(10px + env(safe-area-inset-top)) 12px 10px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.06); min-height: 60px; z-index: 5; }
     .top-left { display: flex; align-items: center; gap: 9px; min-width: 0; cursor: pointer; }
     .top-actions { display: flex; gap: 5px; flex-shrink: 0; }
     .back-btn { background: none; border: none; color: #38bdf8; font-size: 24px; padding: 0 4px 0 0; margin: 0; width: auto; cursor: pointer; }
@@ -112,11 +112,11 @@
           <div class="avatar" id="myAvatar">Я</div>
           <div>
             <div class="title" id="myTitle">Чаты</div>
-            <div class="sub on" id="netStatus">поиск сети...</div>
+            <div class="sub on" id="netStatus">подключение...</div>
           </div>
         </div>
         <div class="top-actions">
-          <button id="btnEcoMode" class="rbtn" title="Режим экономии трафика (плохая сеть)">📡</button>
+          <button id="btnEcoMode" class="rbtn" title="Экономия трафика">📡</button>
           <button id="btnNotify" class="rbtn" title="Уведомления">🔔</button>
           <button id="btnMyQR" class="rbtn" title="Мой QR">QR</button>
         </div>
@@ -138,24 +138,16 @@
           </div>
         </div>
         <div class="top-actions">
-          <button id="btnSearchToggle" class="rbtn" title="Поиск по чату">🔍</button>
-          <button id="btnTimerToggle" class="rbtn" title="Исчезающие сообщения (15 сек)">🔥</button>
-          <button id="btnCallAudio" class="rbtn" title="Аудиозвонок">📞</button>
-          <button id="btnCallVideo" class="rbtn" title="Видеозвонок">📹</button>
+          <button id="btnSearchToggle" class="rbtn">🔍</button>
+          <button id="btnTimerToggle" class="rbtn">🔥</button>
+          <button id="btnCallAudio" class="rbtn">📞</button>
+          <button id="btnCallVideo" class="rbtn">📹</button>
         </div>
       </div>
-      <div class="search-bar" id="searchBar">
-        <input type="text" id="searchInp" placeholder="Поиск по сообщениям..." />
-      </div>
-      <div class="pin-bar" id="pinBar">
-        <span id="pinText" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
-        <span style="color:#38bdf8;font-weight:700;margin-left:8px;">📌</span>
-      </div>
+      <div class="search-bar" id="searchBar"><input type="text" id="searchInp" placeholder="Поиск по сообщениям..." /></div>
+      <div class="pin-bar" id="pinBar"><span id="pinText" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span><span style="color:#38bdf8;font-weight:700;margin-left:8px;">📌</span></div>
       <div class="msgs" id="msgs"></div>
-      <div class="reply-bar" id="replyBar">
-        <span id="replyPreview" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
-        <button id="btnCancelReply" style="background:none;border:none;color:#f87171;font-size:16px;cursor:pointer;">✕</button>
-      </div>
+      <div class="reply-bar" id="replyBar"><span id="replyPreview" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span><button id="btnCancelReply" style="background:none;border:none;color:#f87171;font-size:16px;cursor:pointer;">✕</button></div>
       <div class="bar">
         <input type="file" id="camInput" accept="image/*" capture="environment" style="display:none" />
         <input type="file" id="fileInput" accept="image/*,video/*,audio/*,*/*" style="display:none" />
@@ -248,53 +240,64 @@
       }
       return { draw };
     })();
-    class ResilientNet {
-      constructor(urls) { this.urls = urls; this.idx = 0; this.ws = null; this.onMsg = null; this.onReady = null; this.pingT = null; this.connected = false; this.bc = ('BroadcastChannel' in window) ? new BroadcastChannel('pulse_lan_bus') : null; if (this.bc) this.bc.onmessage = e => { if (this.onMsg) this.onMsg(e.data); }; }
-      encStr(s) { const b = new TextEncoder().encode(s); return Uint8Array.of(b.length >> 8, b.length & 255, ...b); }
-      encLen(n) { const a = new Array(); do { let d = n % 128; n = Math.floor(n / 128); if (n > 0) d |= 128; a.push(d); } while (n > 0); return Uint8Array.from(a); }
-      connect(cid) {
-        clearInterval(this.pingT);
-        const url = this.urls[this.idx % this.urls.length];
-        try { this.ws = new WebSocket(url, 'mqtt'); } catch { this.idx++; setTimeout(() => this.connect(cid), 1500); return; }
-        this.ws.binaryType = 'arraybuffer';
-        const failT = setTimeout(() => { if (!this.ws || this.ws.readyState !== 1) { this.idx++; if (this.ws) this.ws.close(); } }, 3500);
-        this.ws.onopen = () => {
-          clearTimeout(failT);
-          const vh = Uint8Array.of(0,4,77,81,84,84,4,2,0,15), pl = this.encStr(cid);
-          const body = new Uint8Array(vh.length + pl.length); body.set(vh); body.set(pl, vh.length);
-          const len = this.encLen(body.length), pkt = new Uint8Array(1 + len.length + body.length);
-          pkt[0] = 0x10; pkt.set(len, 1); pkt.set(body, 1 + len.length);
-          this.ws.send(pkt);
-          this.pingT = setInterval(() => { if (this.ws && this.ws.readyState === 1) this.ws.send(Uint8Array.of(0xC0, 0x00)); }, 12000);
-        };
-        this.ws.onmessage = e => {
-          const buf = new Uint8Array(e.data);
-          if (buf[0] === 0x20) { this.connected = true; if (this.onReady) this.onReady(); }
-          if ((buf[0] & 0xf0) === 0x30 && this.onMsg) {
-            let i = 1, m = 1, r = 0, b;
-            do { b = buf[i++]; r += (b & 127) * m; m *= 128; } while (b & 128);
-            const tLen = (buf[i] << 8) | buf[i + 1]; i += 2 + tLen;
-            this.onMsg(new TextDecoder().decode(buf.slice(i)));
-          }
-        };
-        this.ws.onclose = () => { this.connected = false; clearTimeout(failT); clearInterval(this.pingT); this.idx++; setTimeout(() => this.connect(cid), 1500); };
+    class HybridNet443 {
+      constructor() {
+        this.onMsg = null; this.onReady = null; this.connected = false;
+        this.subs = new Set(); this.es = new Map();
+        this.bc = ('BroadcastChannel' in window) ? new BroadcastChannel('pulse_lan_443') : null;
+        if (this.bc) this.bc.onmessage = e => { if (this.onMsg) this.onMsg(e.data); };
+        window.addEventListener('online', () => this.reconnectAll());
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) this.reconnectAll(); });
+      }
+      connect() {
+        this.connected = true;
+        if (this.onReady) this.onReady();
+      }
+      reconnectAll() {
+        this.es.forEach(es => { try { es.close(); } catch {} });
+        this.es.clear();
+        const old = Array.from(this.subs); this.subs.clear();
+        old.forEach(t => this.sub(t));
       }
       sub(topic) {
-        if (!this.ws || this.ws.readyState !== 1) return;
-        const tp = this.encStr(topic), body = new Uint8Array(2 + tp.length + 1);
-        body[0] = 0; body[1] = 1; body.set(tp, 2); body[body.length - 1] = 0;
-        const len = this.encLen(body.length), pkt = new Uint8Array(1 + len.length + body.length);
-        pkt[0] = 0x82; pkt.set(len, 1); pkt.set(body, 1 + len.length);
-        this.ws.send(pkt);
+        if (this.subs.has(topic)) return;
+        this.subs.add(topic);
+        const openStream = () => {
+          if (!this.subs.has(topic)) return;
+          const es = new EventSource('https://ntfy.sh' + encodeURIComponent(topic) + '/sse?since=15m');
+          es.onmessage = e => {
+            try { const d = JSON.parse(e.data); if (d && d.message && this.onMsg) this.onMsg(d.message); } catch {}
+          };
+          es.onerror = () => { es.close(); setTimeout(openStream, 2000); };
+          this.es.set(topic, es);
+        };
+        openStream();
       }
-      pub(topic, text, retain) {
+      async pub(topic, text) {
         if (this.bc) try { this.bc.postMessage(text); } catch {}
-        if (!this.ws || this.ws.readyState !== 1) return false;
-        const tp = this.encStr(topic), pl = new TextEncoder().encode(text);
-        const body = new Uint8Array(tp.length + pl.length); body.set(tp); body.set(pl, tp.length);
-        const len = this.encLen(body.length), pkt = new Uint8Array(1 + len.length + body.length);
-        pkt[0] = retain ? 0x31 : 0x30; pkt.set(len, 1); pkt.set(body, 1 + len.length);
-        this.ws.send(pkt); return true;
+        try {
+          const res = await fetch('https://ntfy.sh' + encodeURIComponent(topic), { method: 'POST', body: text });
+          return res.ok;
+        } catch { return false; }
+      }
+      async uploadMedia(blob, fileName) {
+        try {
+          const fd = new FormData();
+          fd.append('file', blob, fileName || 'media.bin');
+          const r = await fetch('https://tmpfiles.org', { method: 'POST', body: fd });
+          const j = await r.json();
+          if (j && j.data && j.data.url) {
+            return j.data.url.replace('http://', 'https://').replace('tmpfiles.org/', 'tmpfiles.org/dl/');
+          }
+        } catch {}
+        try {
+          const fd2 = new FormData();
+          fd2.append('file', blob, fileName || 'media.bin');
+          const r2 = await fetch('https://file.io', { method: 'POST', body: fd2 });
+          const j2 = await r2.json();
+          if (j2 && j2.link) return j2.link;
+        } catch {}
+        return null;
       }
     }
     function setCookie(n, v) { document.cookie = n + '=' + encodeURIComponent(v) + '; path=/; max-age=31536000; SameSite=Lax'; }
@@ -312,7 +315,7 @@
     let outbox = JSON.parse(localStorage.getItem('tg_outbox') || '[]');
     let activeId = null, replyQuote = '', selfDestruct = false, ecoMode = false, typingTimer = null;
     let incomingBuffers = {}, mediaRecorder, audioChunks = new Array(), isRecording = false, tempAva = '';
-    const CHUNK_SIZE = 14000, PREFIX = 'pulse_ultra_v1_';
+    const CHUNK_SIZE = 3000, PREFIX = 'pulse_443_v2_';
 
     const cleanUser = u => u.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
     const saveState = () => {
@@ -344,7 +347,7 @@
       else el.textContent = (name || '?').slice(0, 1).toUpperCase();
     }
 
-    function compressImg(file, maxSide, qual, cb) {
+    function compressImgToBlob(file, maxSide, qual, cb) {
       const r = new FileReader();
       r.onload = () => {
         const img = new Image();
@@ -356,7 +359,7 @@
           }
           const c = document.createElement('canvas'); c.width = w; c.height = h;
           c.getContext('2d').drawImage(img, 0, 0, w, h);
-          cb(c.toDataURL('image/jpeg', qual));
+          c.toBlob(blob => cb(blob, c.toDataURL('image/jpeg', qual)), 'image/jpeg', qual);
         };
         img.src = r.result;
       };
@@ -375,7 +378,7 @@
 
     document.getElementById('regAvaBox').onclick = () => document.getElementById('regAvaInput').click();
     document.getElementById('regAvaInput').onchange = e => {
-      if (e.target.files[0]) compressImg(e.target.files[0], 96, 0.75, url => { tempAva = url; document.getElementById('regAvaBox').innerHTML = `<img src="${url}" />`; });
+      if (e.target.files[0]) compressImgToBlob(e.target.files[0], 96, 0.75, (_, url) => { tempAva = url; document.getElementById('regAvaBox').innerHTML = `<img src="${url}" />`; });
     };
     function showScreen(id) {
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -386,7 +389,7 @@
       ecoMode = !ecoMode;
       document.getElementById('btnEcoMode').style.background = ecoMode ? '#d97706' : '#223040';
       document.getElementById('btnEcoMode').style.color = ecoMode ? '#fff' : '#94a3b8';
-      alert(ecoMode ? 'Режим слабой связи ВКЛ: фото сжимаются в 4 раза сильнее для быстрой отправки.' : 'Обычный режим качества фото.');
+      alert(ecoMode ? 'Режим слабой связи ВКЛ: фото сжимаются сильнее для мгновенной отправки.' : 'Обычный режим качества фото.');
     };
 
     function notifyAlert(title, body) {
@@ -415,14 +418,14 @@
       renderChatList();
       requestAllPerms();
 
-      net = new ResilientNet(Array.of('wss://broker.emqx.io:8084/mqtt', 'wss://https://hivemq.com', 'wss://test.mosquitto.org:8081/mqtt'));
+      net = new HybridNet443();
       net.onReady = () => {
-        document.getElementById('netStatus').textContent = 'в сети • нажмите для профиля';
+        document.getElementById('netStatus').textContent = 'в сети (HTTPS 443) • профиль';
         net.sub(PREFIX + 'u_' + profile.user);
         flushOutbox();
         Object.keys(chats).forEach(cid => {
           if (chats[cid].isGroup) net.sub(PREFIX + 'g_' + chats[cid].code);
-          else net.pub(PREFIX + 'u_' + cid, JSON.stringify({ sys: 'sync_req', fromUser: profile.user, fromName: profile.name, fromAva: profile.ava || '' }), false);
+          else net.pub(PREFIX + 'u_' + cid, JSON.stringify({ sys: 'sync_req', fromUser: profile.user, fromName: profile.name, fromAva: profile.ava || '' }));
         });
         const pu = localStorage.getItem('pending_u'), pg = localStorage.getItem('pending_g');
         localStorage.removeItem('pending_u'); localStorage.removeItem('pending_g');
@@ -450,7 +453,7 @@
           if (pkt.sys === 'sync_req') {
             ensureChat(pkt.fromUser, pkt.fromName, pkt.fromAva, false);
             saveState(); renderChatList();
-            (chats[pkt.fromUser].msgs || new Array()).filter(m => m.who === 'me').slice(-15).forEach(m => transmitWire(pkt.fromUser, m, false, false));
+            (chats[pkt.fromUser].msgs || new Array()).filter(m => m.who === 'me').slice(-10).forEach(m => transmitWire(pkt.fromUser, m, false));
             return;
           }
           if (pkt.sys === 'del_msg' || pkt.sys === 'react_msg' || pkt.sys === 'pin_msg') {
@@ -472,7 +475,7 @@
           }
         } catch {}
       };
-      net.connect('pu_' + profile.user + '_' + Math.random().toString(36).slice(2, 6));
+      net.connect();
     }
     document.getElementById('btnSaveProfile').onclick = () => {
       const name = document.getElementById('regName').value.trim(), user = cleanUser(document.getElementById('regUser').value);
@@ -493,7 +496,7 @@
       ensureChat(chatKey, msg.isGroup ? msg.groupName : msg.fromName, msg.isGroup ? '' : msg.fromAva, msg.isGroup, msg.groupCode);
       const item = { msgId: msg.msgId, who: 'peer', senderName: msg.fromName, quote: msg.quote || '', ttl: !!msg.ttl, kind: msg.kind, content: msg.content, fileName: msg.fileName, time: msg.time };
       chats[chatKey].msgs.push(item);
-      if (!msg.isGroup && net) net.pub(PREFIX + 'u_' + msg.fromUser, JSON.stringify({ sys: 'ack', fromUser: profile.user, toUser: msg.fromUser, msgId: msg.msgId }), false);
+      if (!msg.isGroup && net) net.pub(PREFIX + 'u_' + msg.fromUser, JSON.stringify({ sys: 'ack', fromUser: profile.user, toUser: msg.fromUser, msgId: msg.msgId }));
       if (activeId === chatKey) {
         appendBubble(item);
         if (item.ttl) scheduleBurn(chatKey, item.msgId);
@@ -512,7 +515,7 @@
         if (activeId === chatKey) openDialog(chatKey, chats[chatKey].name, chats[chatKey].isGroup);
       }, 15000);
     }
-    function renderChatList(filter = '') {
+    function renderChatList() {
       const list = document.getElementById('chatList'); list.innerHTML = '';
       const keys = Object.keys(chats);
       if (keys.length === 0) {
@@ -548,7 +551,7 @@
         if (m.who === 'peer' && m.ttl) scheduleBurn(id, m.msgId);
       });
       showScreen('dialogScreen');
-      if (net && !c.isGroup) net.pub(PREFIX + 'u_' + id, JSON.stringify({ sys: 'sync_req', fromUser: profile.user, fromName: profile.name, fromAva: profile.ava || '' }), false);
+      if (net && !c.isGroup) net.pub(PREFIX + 'u_' + id, JSON.stringify({ sys: 'sync_req', fromUser: profile.user, fromName: profile.name, fromAva: profile.ava || '' }));
     }
 
     function joinGroup(code, gName) { const id = 'grp_' + code; ensureChat(id, gName, '', true, code); if (net) net.sub(PREFIX + 'g_' + code); openDialog(id, gName, true); }
@@ -557,7 +560,7 @@
     function clearReply() { replyQuote = ''; document.getElementById('replyBar').style.display = 'none'; }
     document.getElementById('btnSearchToggle').onclick = () => { const sb = document.getElementById('searchBar'); sb.style.display = sb.style.display === 'block' ? 'none' : 'block'; if (sb.style.display === 'block') document.getElementById('searchInp').focus(); else openDialog(activeId, chats[activeId].name, chats[activeId].isGroup); };
     document.getElementById('searchInp').oninput = e => openDialog(activeId, chats[activeId].name, chats[activeId].isGroup, e.target.value);
-    document.getElementById('btnTimerToggle').onclick = () => { selfDestruct = !selfDestruct; document.getElementById('btnTimerToggle').classList.toggle('fire', selfDestruct); alert(selfDestruct ? 'Таймер 🔥 ВКЛ: новые сообщения удалятся через 15 сек после прочтения' : 'Таймер 🔥 ВЫКЛ'); };
+    document.getElementById('btnTimerToggle').onclick = () => { selfDestruct = !selfDestruct; document.getElementById('btnTimerToggle').classList.toggle('fire', selfDestruct); alert(selfDestruct ? 'Таймер 🔥 ВКЛ: новые сообщения удалятся через 15 сек' : 'Таймер 🔥 ВЫКЛ'); };
     function appendBubble(m) {
       const box = document.getElementById('msgs'), div = document.createElement('div'); div.className = 'm ' + m.who;
       if (m.senderName) { const sn = document.createElement('div'); sn.className = 'sender'; sn.textContent = m.senderName; div.appendChild(sn); }
@@ -566,7 +569,7 @@
       else if (m.kind === 'image') { const img = document.createElement('img'); img.src = m.content; div.appendChild(img); }
       else if (m.kind === 'video') { const vid = document.createElement('video'); vid.src = m.content; vid.controls = true; vid.playsInline = true; div.appendChild(vid); }
       else if (m.kind === 'audio') { const aud = document.createElement('audio'); aud.src = m.content; aud.controls = true; div.appendChild(aud); }
-      else { const a = document.createElement('a'); a.href = m.content; a.download = m.fileName || 'file'; a.textContent = '📄 Скачать: ' + (m.fileName || 'документ'); a.style.color = '#38bdf8'; div.appendChild(a); }
+      else { const a = document.createElement('a'); a.href = m.content; a.target = '_blank'; a.download = m.fileName || 'file'; a.textContent = '📄 Скачать: ' + (m.fileName || 'файл'); a.style.color = '#38bdf8'; div.appendChild(a); }
       if (m.react) { const rp = document.createElement('div'); rp.className = 'react-pill'; rp.textContent = m.react; div.appendChild(rp); }
       const meta = document.createElement('div'); meta.className = 'meta';
       meta.textContent = (m.ttl ? '🔥 ' : '') + m.time + (m.who === 'me' ? ' ' + (m.status || '🕒') : '');
@@ -586,23 +589,23 @@
         <button class="act-btn danger" id="actDelMe">🗑 Удалить у меня</button>
         <button class="act-btn danger" id="actDelAll">💥 Удалить у всех</button>`;
       modal.style.display = 'flex';
-      document.getElementById('reactRow').onclick = e => { if (e.target.tagName !== 'SPAN') return; m.react = e.target.textContent; saveState(); modal.style.display = 'none'; openDialog(activeId, c.name, c.isGroup); net.pub(targetTopic, JSON.stringify({ sys: 'react_msg', msgId: m.msgId, emoji: m.react, fromUser: profile.user, isGroup: c.isGroup, groupCode: c.code }), false); };
+      document.getElementById('reactRow').onclick = e => { if (e.target.tagName !== 'SPAN') return; m.react = e.target.textContent; saveState(); modal.style.display = 'none'; openDialog(activeId, c.name, c.isGroup); net.pub(targetTopic, JSON.stringify({ sys: 'react_msg', msgId: m.msgId, emoji: m.react, fromUser: profile.user, isGroup: c.isGroup, groupCode: c.code })); };
       document.getElementById('actReply').onclick = () => { replyQuote = (m.senderName || (m.who === 'me' ? profile.name : c.name)) + ': ' + (m.kind === 'text' ? m.content.slice(0, 40) : '📎 Вложение'); document.getElementById('replyPreview').textContent = '↩️ ' + replyQuote; document.getElementById('replyBar').style.display = 'flex'; modal.style.display = 'none'; txtInput.focus(); };
-      if (document.getElementById('actPin')) document.getElementById('actPin').onclick = () => { c.pinned = m.content.slice(0, 60); saveState(); modal.style.display = 'none'; openDialog(activeId, c.name, c.isGroup); net.pub(targetTopic, JSON.stringify({ sys: 'pin_msg', text: c.pinned, fromUser: profile.user, isGroup: c.isGroup, groupCode: c.code }), false); };
+      if (document.getElementById('actPin')) document.getElementById('actPin').onclick = () => { c.pinned = m.content.slice(0, 60); saveState(); modal.style.display = 'none'; openDialog(activeId, c.name, c.isGroup); net.pub(targetTopic, JSON.stringify({ sys: 'pin_msg', text: c.pinned, fromUser: profile.user, isGroup: c.isGroup, groupCode: c.code })); };
       if (document.getElementById('actCopy')) document.getElementById('actCopy').onclick = async () => { try { await navigator.clipboard.writeText(m.content); } catch {} modal.style.display = 'none'; };
       document.getElementById('actDelMe').onclick = () => { c.msgs = c.msgs.filter(x => x.msgId !== m.msgId); saveState(); modal.style.display = 'none'; openDialog(activeId, c.name, c.isGroup); };
-      document.getElementById('actDelAll').onclick = () => { c.msgs = c.msgs.filter(x => x.msgId !== m.msgId); saveState(); modal.style.display = 'none'; openDialog(activeId, c.name, c.isGroup); net.pub(targetTopic, JSON.stringify({ sys: 'del_msg', msgId: m.msgId, fromUser: profile.user, isGroup: c.isGroup, groupCode: c.code }), false); };
+      document.getElementById('actDelAll').onclick = () => { c.msgs = c.msgs.filter(x => x.msgId !== m.msgId); saveState(); modal.style.display = 'none'; openDialog(activeId, c.name, c.isGroup); net.pub(targetTopic, JSON.stringify({ sys: 'del_msg', msgId: m.msgId, fromUser: profile.user, isGroup: c.isGroup, groupCode: c.code })); };
     }
-    async function transmitWire(targetId, localObj, retainFlag, isGroup) {
+    async function transmitWire(targetId, localObj, isGroup) {
       if (!net || !net.connected) return false;
       const c = chats[targetId] || {};
       const wireObj = { msgId: localObj.msgId, fromUser: profile.user, fromName: profile.name, fromAva: profile.ava || '', toUser: targetId, isGroup: !!isGroup, groupCode: c.code || '', groupName: c.name || '', quote: localObj.quote || '', ttl: !!localObj.ttl, kind: localObj.kind, content: localObj.content, fileName: localObj.fileName, time: localObj.time };
       const str = JSON.stringify(wireObj), id = localObj.msgId, tot = Math.ceil(str.length / CHUNK_SIZE);
       const topic = isGroup ? PREFIX + 'g_' + c.code : PREFIX + 'u_' + targetId;
       for (let i = 0; i < tot; i++) {
-        const ok = net.pub(topic, JSON.stringify({ id, i, total: tot, part: str.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE) }), retainFlag && tot === 1);
+        const ok = await net.pub(topic, JSON.stringify({ id, i, total: tot, part: str.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE) }));
         if (!ok) return false;
-        if (tot > 1) await new Promise(r => setTimeout(r, 18));
+        if (tot > 1) await new Promise(r => setTimeout(r, 120));
       }
       localObj.status = '✔'; saveState();
       if (activeId === targetId) openDialog(activeId, c.name, c.isGroup);
@@ -616,7 +619,7 @@
         const c = chats[item.targetId];
         if (!c) continue;
         const msg = c.msgs.find(m => m.msgId === item.msgId);
-        if (msg) { const ok = await transmitWire(item.targetId, msg, true, c.isGroup); if (!ok) outbox.push(item); }
+        if (msg) { const ok = await transmitWire(item.targetId, msg, c.isGroup); if (!ok) outbox.push(item); }
       }
       saveState();
     }
@@ -634,32 +637,43 @@
       flushOutbox();
       if (localObj.ttl) scheduleBurn(activeId, msgId);
     }
-
     const txtInput = document.getElementById('txt'), btnSend = document.getElementById('btnSend'), btnVoice = document.getElementById('btnVoice');
     txtInput.oninput = () => {
       const has = txtInput.value.trim().length > 0;
       btnSend.style.display = has ? 'flex' : 'none'; btnVoice.style.display = has ? 'none' : 'flex';
-      if (has && activeId && !chats[activeId].isGroup && net) net.pub(PREFIX + 'u_' + activeId, JSON.stringify({ sys: 'typing', fromUser: profile.user, toUser: activeId }), false);
+      if (has && activeId && !chats[activeId].isGroup && net) net.pub(PREFIX + 'u_' + activeId, JSON.stringify({ sys: 'typing', fromUser: profile.user, toUser: activeId }));
     };
     function sendText() { const text = txtInput.value.trim(); if (!text) return; sendToChat('text', text); txtInput.value = ''; txtInput.oninput(); }
     btnSend.onclick = sendText; txtInput.onkeydown = e => { if (e.key === 'Enter') sendText(); };
+
+    async function uploadAndSend(blob, kind, fileName, fallbackDataUrl) {
+      document.getElementById('peerSub').textContent = 'отправка файла...';
+      const cloudUrl = await net.uploadMedia(blob, fileName);
+      document.getElementById('peerSub').textContent = chats[activeId].isGroup ? 'Код группы: ' + chats[activeId].code : '@' + activeId;
+      if (cloudUrl) {
+        sendToChat(kind, cloudUrl, fileName);
+      } else if (fallbackDataUrl && fallbackDataUrl.length < 45000) {
+        sendToChat(kind, fallbackDataUrl, fileName);
+      } else {
+        alert('Не удалось загрузить файл из-за слабой сети. Включите режим 📡 или выберите файл поменьше.');
+      }
+    }
+
     function handlePickedFile(f) {
       if (!f) return;
       if (f.type.startsWith('image/')) {
         const maxSide = ecoMode ? 540 : 1080, qual = ecoMode ? 0.52 : 0.78;
-        compressImg(f, maxSide, qual, dataUrl => sendToChat('image', dataUrl, f.name));
+        compressImgToBlob(f, maxSide, qual, (blob, dataUrl) => uploadAndSend(blob, 'image', f.name || 'photo.jpg', dataUrl));
         return;
       }
-      if (f.size > 12 * 1024 * 1024) return alert('Файл должен быть до 12 МБ');
-      const r = new FileReader();
-      r.onload = () => { const kind = f.type.startsWith('video/') ? 'video' : (f.type.startsWith('audio/') ? 'audio' : 'file'); sendToChat(kind, r.result, f.name); };
-      r.readAsDataURL(f);
+      if (f.size > 25 * 1024 * 1024) return alert('Файл должен быть до 25 МБ');
+      const kind = f.type.startsWith('video/') ? 'video' : (f.type.startsWith('audio/') ? 'audio' : 'file');
+      uploadAndSend(f, kind, f.name);
     }
     document.getElementById('btnCam').onclick = () => document.getElementById('camInput').click();
     document.getElementById('camInput').onchange = e => { handlePickedFile(e.target.files[0]); e.target.value = ''; };
     document.getElementById('btnFile').onclick = () => document.getElementById('fileInput').click();
     document.getElementById('fileInput').onchange = e => { handlePickedFile(e.target.files[0]); e.target.value = ''; };
-
     btnVoice.onclick = async () => {
       if (!isRecording) {
         try {
@@ -670,9 +684,11 @@
           mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
           mediaRecorder.onstop = () => {
             st.getTracks().forEach(t => t.stop());
+            const ext = (mediaRecorder.mimeType || '').includes('mp4') ? 'voice.m4a' : 'voice.webm';
+            const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/mp4' });
             const r = new FileReader();
-            r.onload = () => sendToChat('audio', r.result);
-            r.readAsDataURL(new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/mp4' }));
+            r.onload = () => uploadAndSend(blob, 'audio', ext, r.result);
+            r.readAsDataURL(blob);
           };
           mediaRecorder.start(); isRecording = true; btnVoice.classList.add('rec'); btnVoice.textContent = '⏹';
         } catch (err) { alert('Разрешите микрофон в браузере: ' + err.message); }
@@ -680,6 +696,7 @@
         mediaRecorder.stop(); isRecording = false; btnVoice.classList.remove('rec'); btnVoice.textContent = '🎤';
       }
     };
+
     let callPC = null, localStream = null, callPeer = null, callVideoMode = false;
 
     async function startCall(withVideo) {
@@ -696,10 +713,9 @@
         localStream.getTracks().forEach(t => callPC.addTrack(t, localStream));
         const offer = await callPC.createOffer();
         await callPC.setLocalDescription(offer);
-        net.pub(PREFIX + 'u_' + callPeer, JSON.stringify({ sys: 'call_sig', sub: 'offer', fromUser: profile.user, fromName: profile.name, toUser: callPeer, video: withVideo, sdp: offer }), false);
+        net.pub(PREFIX + 'u_' + callPeer, JSON.stringify({ sys: 'call_sig', sub: 'offer', fromUser: profile.user, fromName: profile.name, toUser: callPeer, video: withVideo, sdp: offer }));
       } catch (e) { alert('Нет доступа к камере/микрофону: ' + e.message); endCall(false); }
     }
-
     function createCallPC() {
       if (callPC) callPC.close();
       callPC = new RTCPeerConnection({
@@ -712,7 +728,7 @@
         )
       });
       callPC.ontrack = e => { document.getElementById('remoteVid').srcObject = e.streams[0]; document.getElementById('callState').textContent = 'Разговор идёт'; };
-      callPC.onicecandidate = e => { if (e.candidate && callPeer) net.pub(PREFIX + 'u_' + callPeer, JSON.stringify({ sys: 'call_sig', sub: 'ice', fromUser: profile.user, toUser: callPeer, cand: e.candidate }), false); };
+      callPC.onicecandidate = e => { if (e.candidate && callPeer) net.pub(PREFIX + 'u_' + callPeer, JSON.stringify({ sys: 'call_sig', sub: 'ice', fromUser: profile.user, toUser: callPeer, cand: e.candidate })); };
       callPC.oniceconnectionstatechange = () => { if (callPC.iceConnectionState === 'disconnected' || callPC.iceConnectionState === 'failed') endCall(false); };
     }
 
@@ -733,7 +749,7 @@
             await callPC.setRemoteDescription(new RTCSessionDescription(pkt.sdp));
             const ans = await callPC.createAnswer();
             await callPC.setLocalDescription(ans);
-            net.pub(PREFIX + 'u_' + callPeer, JSON.stringify({ sys: 'call_sig', sub: 'answer', fromUser: profile.user, toUser: callPeer, sdp: ans }), false);
+            net.pub(PREFIX + 'u_' + callPeer, JSON.stringify({ sys: 'call_sig', sub: 'answer', fromUser: profile.user, toUser: callPeer, sdp: ans }));
             document.getElementById('callControls').innerHTML = `<button class="cbtn end" onclick="endCall(true)">📵</button>`;
           } catch (e) { alert('Ошибка камеры/микрофона: ' + e.message); endCall(true); }
         };
@@ -741,15 +757,15 @@
       else if (pkt.sub === 'ice' && callPC) { try { await callPC.addIceCandidate(new RTCIceCandidate(pkt.cand)); } catch {} }
       else if (pkt.sub === 'hangup') { endCall(false); }
     }
-
     function endCall(sendSig) {
-      if (sendSig && callPeer && net) net.pub(PREFIX + 'u_' + callPeer, JSON.stringify({ sys: 'call_sig', sub: 'hangup', fromUser: profile.user, toUser: callPeer }), false);
+      if (sendSig && callPeer && net) net.pub(PREFIX + 'u_' + callPeer, JSON.stringify({ sys: 'call_sig', sub: 'hangup', fromUser: profile.user, toUser: callPeer }));
       if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
       if (callPC) { callPC.close(); callPC = null; }
       callPeer = null; document.getElementById('callOverlay').style.display = 'none';
     }
     document.getElementById('btnCallAudio').onclick = () => startCall(false);
     document.getElementById('btnCallVideo').onclick = () => startCall(true);
+
     const modal = document.getElementById('modal'), mBox = document.getElementById('modalContent');
     modal.onclick = e => { if (e.target === modal) modal.style.display = 'none'; };
 
@@ -759,7 +775,7 @@
       mBox.innerHTML = `<h3 style="margin:0 0 10px;">Мой профиль</h3><div class="ava-pick" id="editAvaBox">${avaHtml}</div><input type="file" id="editAvaInp" accept="image/*" style="display:none" /><div class="sub">Нажмите на фото, чтобы сменить аватарку</div><div class="label" style="text-align:left;">Имя:</div><input type="text" id="editNameInp" value="${profile.name}" /><div class="label" style="text-align:left;">Ваш @ник:</div><input type="text" id="editUserInp" value="${profile.user}" /><button id="saveEditBtn" class="btn">Сохранить</button>`;
       modal.style.display = 'flex';
       document.getElementById('editAvaBox').onclick = () => document.getElementById('editAvaInp').click();
-      document.getElementById('editAvaInp').onchange = e => { if (e.target.files[0]) compressImg(e.target.files[0], 96, 0.75, url => { tempAva = url; document.getElementById('editAvaBox').innerHTML = `<img src="${url}" />`; }); };
+      document.getElementById('editAvaInp').onchange = e => { if (e.target.files[0]) compressImgToBlob(e.target.files[0], 96, 0.75, (_, url) => { tempAva = url; document.getElementById('editAvaBox').innerHTML = `<img src="${url}" />`; }); };
       document.getElementById('saveEditBtn').onclick = () => {
         const newName = document.getElementById('editNameInp').value.trim(), newUser = cleanUser(document.getElementById('editUserInp').value);
         if (!newName || newUser.length < 3) return alert('Минимум 3 символа');
@@ -769,7 +785,6 @@
         else { setAvaHTML(document.getElementById('myAvatar'), profile.name, profile.ava); document.getElementById('myTitle').textContent = profile.name + ' (@' + profile.user + ')'; }
       };
     };
-
     document.getElementById('btnMyQR').onclick = () => {
       const link = location.origin + location.pathname + '?u=' + profile.user;
       mBox.innerHTML = `<h3 style="margin:0 0 6px;">Мой QR: @${profile.user}</h3><canvas id="myQrC"></canvas><button id="copyMyLnk" class="btn">Копировать ссылку</button>`;
