@@ -892,5 +892,129 @@
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {});
     if (profile) startApp(); else showScreen('authScreen');
   </script>
+    <script>
+    (() => {
+      let deferredInstallPrompt = null, vapidKey = '';
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+      function urlBase64ToUint8Array(base64String) {
+        const padding = '='.repeat((4 - base64String.length % 4) % 4);
+        const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+        const rawData = window.atob(base64);
+        const outputArray = new Uint8Array(rawData.length);
+        for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+        return outputArray;
+      }
+
+      async function subscribePush() {
+        if (!('Notification' in window) || !('serviceWorker' in navigator) || !vapidKey) return;
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') return alert('Разрешите уведомления в настройках браузера/телефона');
+        try {
+          const reg = await navigator.serviceWorker.ready;
+          const sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(vapidKey)
+          });
+          if (typeof engine !== 'undefined' && engine) {
+            engine.send({ sys: 'push_sub', sub: sub.toJSON() });
+          }
+          localStorage.setItem('aura_push_ok', '1');
+        } catch (e) { console.log('Push err:', e); }
+      }
+
+      // Точный статус В сети / Не в сети при сворачивании приложения
+      document.addEventListener('visibilitychange', () => {
+        if (typeof engine !== 'undefined' && engine && engine.ws && engine.ws.readyState === 1) {
+          engine.send({ sys: 'state', away: document.hidden });
+        }
+      });
+      window.addEventListener('pagehide', () => {
+        if (typeof engine !== 'undefined' && engine && engine.ws && engine.ws.readyState === 1) {
+          engine.send({ sys: 'state', away: true });
+        }
+      });
+
+      // Перехват системного окна установки Android
+      window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        showInstallBanner();
+      });
+
+      function showInstallBanner() {
+        if (isStandalone || sessionStorage.getItem('hide_inst')) return;
+        if (document.getElementById('auraInstBanner')) return;
+        const bar = document.createElement('div');
+        bar.id = 'auraInstBanner';
+        bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:76px;max-width:476px;margin:0 auto;background:var(--bg2);border:1px solid var(--accent);border-radius:16px;padding:12px 14px;z-index:40;box-shadow:0 10px 30px rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:space-between;gap:10px;';
+        if (isIOS) {
+          bar.innerHTML = `<div style="font-size:12px;text-align:left;line-height:1.35;"><b>Установите AURA на iPhone:</b><br>Нажмите внизу Safari <b>«Поделиться» (⍗)</b> → <b>«На экран Домой»</b></div><button id="clsInst" style="background:none;border:none;color:var(--sub);font-size:18px;cursor:pointer;">✕</button>`;
+        } else {
+          bar.innerHTML = `<div style="font-size:13px;text-align:left;"><b>Установить AURA</b><div style="font-size:11px;opacity:0.75;">Быстрый запуск и Push-уведомления</div></div><div style="display:flex;gap:6px;"><button id="doInstBtn" class="btn" style="margin:0;padding:7px 12px;font-size:12px;">Установить</button><button id="clsInst" style="background:none;border:none;color:var(--sub);font-size:18px;cursor:pointer;">✕</button></div>`;
+        }
+        document.body.appendChild(bar);
+        document.getElementById('clsInst').onclick = () => { sessionStorage.setItem('hide_inst', '1'); bar.remove(); };
+        if (document.getElementById('doInstBtn')) {
+          document.getElementById('doInstBtn').onclick = async () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            bar.remove();
+          };
+        }
+      }
+
+      if (isIOS && !isStandalone) setTimeout(showInstallBanner, 2500);
+
+      // Подключаем обработку VAPID-ключа и статусов онлайн/офлайн
+      const waitHook = setInterval(() => {
+        if (typeof engine === 'undefined' || !engine || !engine.ws) return;
+        clearInterval(waitHook);
+        const origOnMsg = engine.ws.onmessage;
+        engine.ws.onmessage = e => {
+          try {
+            const d = JSON.parse(e.data);
+            if (d.sys === 'auth_ok' && d.vapidPublicKey) {
+              vapidKey = d.vapidPublicKey;
+              if (Notification.permission === 'granted') subscribePush();
+            }
+            if (d.sys === 'presence') {
+              if (typeof chats !== 'undefined' && chats[d.user]) chats[d.user].isOnline = d.online;
+              if (typeof activeId !== 'undefined' && activeId === d.user) {
+                const sub = document.getElementById('peerSub');
+                if (sub) {
+                  sub.textContent = d.online ? 'в сети' : 'не в сети';
+                  sub.className = d.online ? 'sub on' : 'sub';
+                }
+              }
+            }
+          } catch {}
+          if (origOnMsg) origOnMsg(e);
+        };
+      }, 300);
+
+      // Добавляем кнопку включения Push-уведомлений в настройки профиля
+      const origOpenSettings = window.openProfileSettings;
+      if (typeof origOpenSettings === 'function') {
+        window.openProfileSettings = function() {
+          origOpenSettings();
+          const mBox = document.getElementById('modalContent');
+          if (mBox && !document.getElementById('btnEnablePush')) {
+            const pushBtn = document.createElement('button');
+            pushBtn.type = 'button';
+            pushBtn.id = 'btnEnablePush';
+            pushBtn.className = 'btn sec';
+            pushBtn.style.marginTop = '8px';
+            pushBtn.textContent = (Notification.permission === 'granted') ? '🔔 Push-уведомления активны (обновить)' : '🔔 Включить всплывающие Push-уведомления';
+            pushBtn.onclick = async () => { await subscribePush(); pushBtn.textContent = '🔔 Push-уведомления включены!'; };
+            mBox.insertBefore(pushBtn, document.getElementById('saveEditBtn'));
+          }
+        };
+      }
+    })();
+  </script>
 </body>
 </html>
