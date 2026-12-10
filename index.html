@@ -465,7 +465,8 @@
       Object.values(chats).filter(c => !c.isGroup && !c.isSaved).forEach(c => {
         const ava = c.ava ? `<img src="${c.ava}" />` : c.name.slice(0, 1).toUpperCase();
         const item = document.createElement('div'); item.className = 'story-item';
-        item.innerHTML = `<div class="story-ring"><div class="story-inner">${ava}</div><div class="story-badge">🟢</div></div><div class="story-name">${c.name.split(' ')[0]}</div>`;
+        item.innerHTML = `<div class="story-ring"><div class="story-inner">${ava}</div><div class="story-badge">${c.isOnline ? '🟢' : '⚫'}</div>
+</div><div class="story-name">${c.name.split(' ')[0]}</div>`;
         item.onclick = () => openDialog(c.id, c.name, false);
         row.appendChild(item);
       });
