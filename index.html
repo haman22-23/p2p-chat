@@ -261,13 +261,13 @@
       };
       function draw(canvas, text) {
         const bytes = new TextEncoder().encode(text).slice(0, 53);
-        const sz = 29, tot = 55, ec = 15, bits = new Array();
+        const sz = 29, tot = 55, ec = 15, bits = [];
         const push = (v, l) => { for (let i = l - 1; i >= 0; i--) bits.push((v >> i) & 1); };
         push(4, 4); push(bytes.length, 8);
         bytes.forEach(b => push(b, 8));
         push(0, 4);
         while (bits.length % 8) bits.push(0);
-        const cw = new Array();
+        const cw = [];
         for (let i = 0; i < bits.length; i += 8) cw.push(parseInt(bits.slice(i, i + 8).join(''), 2));
         let pad = 0;
         while (cw.length < tot) { cw.push(pad % 2 === 0 ? 236 : 17); pad++; }
@@ -287,7 +287,7 @@
         for (let i = 0; i < 9; i++) { set(8, i, 0); set(i, 8, 0); }
         for (let i = 0; i < 8; i++) { set(8, sz - 1 - i, 0); set(sz - 1 - i, 8, 0); }
         set(sz - 8, 8, 1);
-        const ab = new Array();
+        const ab = [];
         fcw.forEach(b => { for (let i = 7; i >= 0; i--) ab.push((b >> i) & 1); });
         let bi = 0, up = true;
         for (let col = sz - 1; col > 0; col -= 2) {
@@ -299,8 +299,8 @@
           up = !up;
         }
         const fmt = Array.of(1,1,1,0,1,1,1,1,1,0,0,0,1,0,0);
-        const fc1 = Array.of(Array.of(8,0),Array.of(8,1),Array.of(8,2),Array.of(8,3),Array.of(8,4),Array.of(8,5),Array.of(8,7),Array.of(8,8),Array.of(7,8),Array.of(5,8),Array.of(4,8),Array.of(3,8),Array.of(2,8),Array.of(1,8),Array.of(0,8));
-        const fc2 = Array.of(Array.of(sz-1,8),Array.of(sz-2,8),Array.of(sz-3,8),Array.of(sz-4,8),Array.of(sz-5,8),Array.of(sz-6,8),Array.of(sz-7,8),Array.of(8,sz-8),Array.of(8,sz-7),Array.of(8,sz-6),Array.of(8,sz-5),Array.of(8,sz-4),Array.of(8,sz-3),Array.of(8,sz-2),Array.of(8,sz-1));
+        const fc1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+        const fc2 = [[sz-1,8],[sz-2,8],[sz-3,8],[sz-4,8],[sz-5,8],[sz-6,8],[sz-7,8],[8,sz-8],[8,sz-7],[8,sz-6],[8,sz-5],[8,sz-4],[8,sz-3],[8,sz-2],[8,sz-1]];
         for (let i = 0; i < 15; i++) { mat[fc1[i][0]][fc1[i][1]] = fmt[i]; mat[fc2[i][0]][fc2[i][1]] = fmt[i]; }
         const sc = 7; canvas.width = canvas.height = (sz + 4) * sc;
         const ctx = canvas.getContext('2d');
@@ -314,14 +314,14 @@
     const SoundFX = {
       play(id) {
         try {
-          if (navigator.vibrate) navigator.vibrate(Array.of(60, 40, 80));
+          if (navigator.vibrate) navigator.vibrate([60, 40, 80]);
           const ctx = new (window.AudioContext || window.webkitAudioContext)();
           const now = ctx.currentTime;
           const melodies = {
-            crystal: Array.of(Array.of(587.33, 0, 0.12), Array.of(880, 0.09, 0.22)),
-            drop: Array.of(Array.of(523.25, 0, 0.08), Array.of(659.25, 0.07, 0.08), Array.of(1046.5, 0.14, 0.24)),
-            chime: Array.of(Array.of(659.25, 0, 0.15), Array.of(783.99, 0.12, 0.15), Array.of(987.77, 0.24, 0.28)),
-            pulse: Array.of(Array.of(440, 0, 0.1), Array.of(554.37, 0.1, 0.2))
+            crystal: [[587.33, 0, 0.12], [880, 0.09, 0.22]],
+            drop: [[523.25, 0, 0.08], [659.25, 0.07, 0.08], [1046.5, 0.14, 0.24]],
+            chime: [[659.25, 0, 0.15], [783.99, 0.12, 0.15], [987.77, 0.24, 0.28]],
+            pulse: [[440, 0, 0.1], [554.37, 0.1, 0.2]]
           };
           (melodies[id] || melodies.crystal).forEach(([freq, delay, dur]) => {
             const osc = ctx.createOscillator(), gain = ctx.createGain();
@@ -337,24 +337,31 @@
     };
 
     class AuraEngine {
-      constructor() { this.onMsg = null; this.onReady = null; this.ws = null; this.queue = new Array(); }
+      constructor() { this.onMsg = null; this.onReady = null; this.ws = null; this.queue = []; this.stopped = false; }
       connect(prof) {
-        if (this.ws) try { this.ws.close(); } catch {}
+        this.stopped = false;
+        if (this.ws) { this.ws.onclose = null; try { this.ws.close(); } catch {} }
         this.ws = new WebSocket(SERVER_URL);
         this.ws.onopen = () => {
-          this.ws.send(JSON.stringify({ type: 'auth', user: prof.user, name: prof.name, pass: prof.pass || '', invite: prof.invite || '', ava: prof.ava || '' }));
+          this.ws.send(JSON.stringify({ type: 'auth', mode: prof.mode || 'login', user: prof.user, name: prof.name, pass: prof.pass || '', invite: (prof.invite || '').trim().toUpperCase(), ava: prof.ava || '' }));
         };
         this.ws.onmessage = e => {
           const raw = e.data;
           try {
             const d = JSON.parse(raw);
             if (d.sys === 'auth_err') {
-              alert(d.text);
+              this.stopped = true;
               localStorage.removeItem('aura_profile');
-              location.reload();
+              document.cookie = 'aura_user_ck=; path=/; max-age=0';
+              alert(d.text);
+              showScreen('authScreen');
               return;
             }
             if (d.sys === 'auth_ok') {
+              if (d.name) profile.name = d.name;
+              if (d.ava) profile.ava = d.ava;
+              profile.mode = 'login';
+              saveState();
               while (this.queue.length) this.ws.send(this.queue.shift());
               if (this.onReady) this.onReady('в сети • сервер РФ');
               return;
@@ -363,9 +370,10 @@
           if (this.onMsg) this.onMsg(raw);
         };
         this.ws.onclose = () => {
+          if (this.stopped) return;
           const st = document.getElementById('netStatus');
           if (st) st.textContent = 'переподключение...';
-          setTimeout(() => this.connect(prof), 2000);
+          setTimeout(() => { if (!this.stopped) this.connect(prof); }, 2500);
         };
       }
       send(pkt) {
@@ -379,11 +387,11 @@
     function loadProfile() {
       try { const ls = JSON.parse(localStorage.getItem('aura_profile') || 'null'); if (ls && ls.user) return ls; } catch {}
       const ck = getCookie('aura_user_ck');
-      if (ck) return { name: getCookie('aura_name_ck') || ck, user: ck, pass: getCookie('aura_pass_ck') || '', ava: localStorage.getItem('aura_ava_bk') || '', mood: '✨', statusNote: 'В сети', theme: 'indigo', sound: 'crystal' };
+      if (ck) return { mode: 'login', name: getCookie('aura_name_ck') || ck, user: ck, pass: getCookie('aura_pass_ck') || '', ava: localStorage.getItem('aura_ava_bk') || '', mood: '✨', statusNote: 'В сети', theme: 'indigo', sound: 'crystal' };
       return null;
     }
 
-    let engine, swReg = null, profile = loadProfile();
+    let engine, swReg = null, profile = loadProfile(), adminData = null;
     let chats = JSON.parse(localStorage.getItem('aura_chats') || 'null') || {
       saved: { id: 'saved', name: 'Избранное', ava: '', isGroup: false, isSaved: true, pinned: '', unread: 0, msgs: Array.of({ msgId: 'w1', who: 'peer', kind: 'text', content: 'Личное облако для заметок, фото и голосовых.', time: '10:00' }) }
     };
@@ -497,6 +505,8 @@
 
       engine = new AuraEngine();
       engine.onReady = status => {
+        setAvaHTML(document.getElementById('myAvatar'), profile.name, profile.ava);
+        document.getElementById('myTitle').textContent = profile.name + ' (@' + profile.user + ')';
         document.getElementById('netStatus').textContent = (profile.mood || '✨') + ' ' + status;
         const pu = localStorage.getItem('pending_u'), pg = localStorage.getItem('pending_g');
         localStorage.removeItem('pending_u'); localStorage.removeItem('pending_g');
@@ -507,6 +517,14 @@
       engine.onMsg = raw => {
         try {
           const pkt = JSON.parse(raw);
+          if (pkt.sys === 'admin_stats') {
+            adminData = pkt;
+            const box = document.getElementById('adminStatsBox');
+            if (box) box.innerHTML = `Онлайн сейчас: <b>${pkt.onlineCount}</b> из <b>${pkt.totalUsers}</b><br><span style="font-size:11px;opacity:0.8;">В сети: ${pkt.onlineList.map(u => '@' + u).join(', ')}</span>`;
+            const invInp = document.getElementById('adminInvInp');
+            if (invInp) invInp.value = pkt.inviteCode;
+            return;
+          }
           if (pkt.fromUser === profile.user) return;
           if (pkt.sys === 'call_sig') { handleCallSignal(pkt); return; }
           if (pkt.sys === 'del_msg' || pkt.sys === 'react_msg' || pkt.sys === 'pin_msg') {
@@ -527,12 +545,11 @@
 
     document.getElementById('btnSaveProfile').onclick = () => {
       const name = document.getElementById('regName').value.trim(), user = cleanUser(document.getElementById('regUser').value);
-      const pass = document.getElementById('regPass').value.trim(), invite = document.getElementById('regInvite').value.trim();
+      const pass = document.getElementById('regPass').value.trim(), invite = document.getElementById('regInvite').value.trim().toUpperCase();
       if (user.length < 3) return alert('Ник должен быть минимум 3 символа');
       if (!isLoginTab && !name) return alert('Введите ваше имя');
-      if (!isLoginTab && !invite) return alert('Введите код приглашения');
-      profile = { name: name || user, user, pass, invite, ava: tempAva || '', mood: '✨', statusNote: 'В сети', theme: 'indigo', sound: 'crystal' };
-      saveState(); startApp();
+      profile = { mode: isLoginTab ? 'login' : 'register', name: name || user, user, pass, invite, ava: tempAva || '', mood: '✨', statusNote: 'В сети', theme: 'indigo', sound: 'crystal' };
+      startApp();
     };
     function ensureChat(id, name, ava, isGroup, code) {
       if (!chats[id]) chats[id] = { id, name: name || id, ava: ava || '', isGroup: !!isGroup, code: code || id, pinned: '', unread: 0, msgs: new Array() };
@@ -770,8 +787,22 @@
       tempAva = profile.ava || '';
       const avaHtml = tempAva ? `<img src="${tempAva}" />` : profile.name.slice(0, 1).toUpperCase();
       const link = location.origin + location.pathname + '?u=' + profile.user;
+      if (engine) engine.send({ sys: 'get_stats' });
+
+      const adminHtml = adminData ? `
+        <div style="background:rgba(99,102,241,0.14);border:1px solid var(--accent);border-radius:14px;padding:12px;margin-bottom:12px;text-align:left;">
+          <div style="font-weight:700;font-size:13px;color:#38bdf8;margin-bottom:4px;">👑 Панель администратора</div>
+          <div id="adminStatsBox" style="font-size:13px;">Онлайн сейчас: <b>${adminData.onlineCount}</b> из <b>${adminData.totalUsers}</b><br><span style="font-size:11px;opacity:0.8;">В сети: ${adminData.onlineList.map(u => '@' + u).join(', ')}</span></div>
+          <div class="label" style="margin-top:8px;">Текущий инвайт-код для новых:</div>
+          <div style="display:flex;gap:6px;">
+            <input type="text" id="adminInvInp" value="${adminData.inviteCode}" style="padding:8px 10px;font-size:13px;" />
+            <button id="btnSetInv" class="btn" style="margin:0;width:auto;padding:8px 12px;font-size:13px;">Сменить</button>
+          </div>
+        </div>` : '';
+
       modal.classList.remove('center');
       mBox.innerHTML = `<h3 style="margin:0 0 10px;">Настройки профиля</h3>
+        ${adminHtml}
         <div class="ava-pick" id="editAvaBox">${avaHtml}</div>
         <input type="file" id="editAvaInp" accept="image/*" style="display:none" />
         <div class="sub">Нажмите на фото, чтобы сменить аватарку</div>
@@ -801,6 +832,15 @@
 
       modal.style.display = 'flex';
       FastQR.draw(document.getElementById('myQrC'), link);
+
+      if (document.getElementById('btnSetInv')) {
+        document.getElementById('btnSetInv').onclick = () => {
+          const nc = document.getElementById('adminInvInp').value.trim().toUpperCase();
+          if (nc.length < 3) return alert('Код минимум 3 символа');
+          engine.send({ sys: 'set_invite', newCode: nc });
+          alert('Новый код приглашения: ' + nc);
+        };
+      }
 
       document.getElementById('editAvaBox').onclick = () => document.getElementById('editAvaInp').click();
       document.getElementById('editAvaInp').onchange = e => { if (e.target.files[0]) compressImg(e.target.files[0], 96, 0.75, url => { tempAva = url; document.getElementById('editAvaBox').innerHTML = `<img src="${url}" />`; }); };
