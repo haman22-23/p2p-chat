@@ -894,8 +894,8 @@
   </script>
       <script>
     (() => {
-      let deferredInstallPrompt = null, vapidKey = '';
-      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+   let deferredInstallPrompt = null, vapidKey = 'BH1_2r-FPdGTsvKb2PqOeumRlEt4mbkZCDc3ZhG3O7k0LwQ6ag78tWXlpcOR5mPibH9e3lhfGjfeuTrZndqtUqY';
+     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
       // Перехватываем WebSocket с самого старта, чтобы не упустить vapidPublicKey
