@@ -1,5 +1,5 @@
 /* === APP.JS: ЧАСТЬ 1 ИЗ 8 === */
-const SERVER_URL = 'wss://45-147-179-246.sslip.io';
+const SERVER_URL = 'wss://rest-auburn-underground-drawing.trycloudflare.com';
 const VAPID_PUBLIC_KEY = 'BH1_2r-FPdGTsvKb2PqOeumRlEt4mbkZCDc3ZhG3O7k0LwQ6ag78tWXlpcOR5mPibH9e3lhfGjfeuTrZndqtUqY';
 
 const ICE_SERVERS = [
