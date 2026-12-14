@@ -1,6 +1,6 @@
-const SERVER_URL = 'wss://aura-proxy.shamil-alimov-91.workers.dev';
+/* === APP.JS: ЧАСТЬ 1 ИЗ 5 === */
+const SERVER_URL = 'wss://45-147-179-246.sslip.io';
 const VAPID_PUBLIC_KEY = 'BH1_2r-FPdGTsvKb2PqOeumRlEt4mbkZCDc3ZhG3O7k0LwQ6ag78tWXlpcOR5mPibH9e3lhfGjfeuTrZndqtUqY';
-
 const ICE_SERVERS = [
   { urls: 'stun:https://google.com' },
   { urls: 'stun:45.147.179.246:3478' },
