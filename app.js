@@ -118,7 +118,7 @@ const Vault = {
   async init() {
     return new Promise(res => {
       try {
-        const req = indexedDB.open('aura_vault_v5', 1);
+        const req = indexedDB.open('aura_vault_v4', 1);
         req.onupgradeneeded = e => e.target.result.createObjectStore('kv');
         req.onsuccess = e => { this.db = e.target.result; res(); };
         req.onerror = () => res();
