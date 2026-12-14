@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aura-v4-cache';
+const CACHE_NAME = 'aura-v5-cache';
 const ASSETS = ['./', './index.html', './style.css', './app.js', './manifest.json', './icon.png'];
 
 self.addEventListener('install', e => {
